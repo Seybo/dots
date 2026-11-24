@@ -7,8 +7,48 @@ require 'tmpdir'
 
 require_relative '../scripts/hunkit'
 
+module HunkitSpecHelpers
+  private
+
+  def add_default_responses
+    respond(['git', '-C', @cwd, 'rev-parse', '--show-toplevel'], stdout: "#{@repo}\n")
+    respond(['hunk', '--version'], stdout: "hunk 0.17.7\n")
+    respond(['git', '-C', @repo, 'diff', '--quiet', '--exit-code', '--'], status: 1)
+    respond(['tmux', 'display-message', '-p', '-t', '%1', Hunkit::Runner::WINDOW_FORMAT], stdout: "@4\n")
+    respond(list_panes_command, stdout: "%1|0|0|80|40|pi|0\n%2|81|0|79|40|zsh|0\n")
+    respond(['tmux', 'send-keys', '-t', '%2', "(cd #{@repo} && hunk diff --watch)", 'C-m'])
+  end
+
+  def list_panes_command
+    ['tmux', 'list-panes', '-t', '@4', '-F', Hunkit::Runner::PANE_FORMAT]
+  end
+
+  def respond(command, stdout: '', stderr: '', status: 0)
+    @responses[command] = Hunkit::CommandResult.new(stdout, stderr, status)
+  end
+
+  def runner(output: StringIO.new, commit_ref: nil, last_count: nil)
+    Hunkit::Runner.new(
+      env: @env,
+      cwd: @cwd,
+      output: output,
+      review: { commit_ref: commit_ref, last_count: last_count }.compact,
+      command_runner: lambda do |command|
+        @calls << command
+        @responses.fetch(command) { raise "Unexpected command: #{command.inspect}" }
+      end
+    )
+  end
+
+  def assert_no_keys_sent
+    refute(@calls.any? { |command| command.first(2) == %w[tmux send-keys] })
+  end
+end
+
 # Exercises launch validation with recorded commands instead of a live tmux session.
 class HunkitSpec < Minitest::Test
+  include HunkitSpecHelpers
+
   def setup
     @root = File.realpath(Dir.mktmpdir('hunkit-'))
     @repo = File.join(@root, 'repo')
@@ -54,6 +94,28 @@ class HunkitSpec < Minitest::Test
     assert_includes @calls, [
       'tmux', 'send-keys', '-t', '%2',
       "(cd #{@repo} && hunk show #{commit})", 'C-m'
+    ]
+    refute(@calls.any? { |command| command.include?('diff') })
+  end
+
+  def test_launches_the_oldest_commit_from_a_last_commit_sequence
+    older_commit = 'a' * 40
+    newest_commit = 'b' * 40
+    output = StringIO.new
+    respond(
+      ['git', '-C', @repo, 'rev-list', '--first-parent', '--max-count=2', 'HEAD'],
+      stdout: "#{newest_commit}\n#{older_commit}\n"
+    )
+    respond(
+      ['tmux', 'send-keys', '-t', '%2', "(cd #{@repo} && hunk show #{older_commit})", 'C-m']
+    )
+
+    assert_equal @repo, runner(output: output, last_count: 2).run
+    assert_includes output.string, "Commit: #{older_commit}"
+    assert_includes output.string, "Review sequence: #{older_commit} #{newest_commit}"
+    assert_includes @calls, [
+      'tmux', 'send-keys', '-t', '%2',
+      "(cd #{@repo} && hunk show #{older_commit})", 'C-m'
     ]
     refute(@calls.any? { |command| command.include?('diff') })
   end
@@ -160,48 +222,5 @@ class HunkitSpec < Minitest::Test
 
     assert_match(/idle zsh shell/, error.message)
     assert_no_keys_sent
-  end
-
-  private
-
-  def add_default_responses
-    respond(['git', '-C', @cwd, 'rev-parse', '--show-toplevel'], stdout: "#{@repo}\n")
-    respond(['hunk', '--version'], stdout: "hunk 0.17.7\n")
-    respond(['git', '-C', @repo, 'diff', '--quiet', '--exit-code', '--'], status: 1)
-    respond(['tmux', 'display-message', '-p', '-t', '%1', Hunkit::Runner::WINDOW_FORMAT], stdout: "@4\n")
-    respond(
-      list_panes_command,
-      stdout: "%1|0|0|80|40|pi|0\n%2|81|0|79|40|zsh|0\n"
-    )
-    respond(
-      ['tmux', 'send-keys', '-t', '%2', "(cd #{@repo} && hunk diff --watch)", 'C-m']
-    )
-  end
-
-  def list_panes_command
-    ['tmux', 'list-panes', '-t', '@4', '-F', Hunkit::Runner::PANE_FORMAT]
-  end
-
-  def respond(command, stdout: '', stderr: '', status: 0)
-    @responses[command] = Hunkit::CommandResult.new(stdout, stderr, status)
-  end
-
-  def runner(output: StringIO.new, commit_ref: nil)
-    Hunkit::Runner.new(
-      env: @env,
-      cwd: @cwd,
-      output: output,
-      commit_ref: commit_ref,
-      command_runner: lambda do |command|
-        @calls << command
-        @responses.fetch(command) do
-          raise "Unexpected command: #{command.inspect}"
-        end
-      end
-    )
-  end
-
-  def assert_no_keys_sent
-    refute(@calls.any? { |command| command.first(2) == %w[tmux send-keys] })
   end
 end

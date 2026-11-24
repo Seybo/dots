@@ -9,6 +9,8 @@ ruby -ryaml -e '
   text = File.read(ARGV.fetch(0))
   frontmatter = text.match(/\A---\n(.*?)\n---\n/m)&.[](1) or abort("missing frontmatter")
   YAML.safe_load(frontmatter)
+  abort("missing last-commit workflow") unless text.include?("--last <count>")
+  abort("missing fixed review sequence") unless text.include?("fixed oldest-to-newest review sequence")
   abort("missing task context workflow") unless text.include?("## Optional task context")
   abort("missing narrative workflow") unless text.include?("### Narrative walkthrough order")
   abort("missing repetition workflow") unless text.include?("### Default repetition skipping")

@@ -1,11 +1,12 @@
 ---
 name: hunkit
 description: >-
-  Show Hunkit usage, or launch Hunk for the current repository's working tree
-  or one specified commit in an existing idle tmux pane directly right of Pi,
-  optionally use an explicit task file for intent context, then explain the
-  focused hunk or walk fixed snapshots in narrative order with explanations,
-  optional focused review, and first-parent commit continuation.
+  Launch Hunk for the latest commit by default, a fixed sequence of recent
+  first-parent commits, the current repository's working tree, or one specified
+  commit in an existing idle tmux pane directly right of Pi. Optionally use an
+  explicit task file for intent context, then explain the focused hunk or walk
+  fixed snapshots in narrative order with explanations, optional focused
+  review, and bounded or first-parent commit continuation.
   Command-only skill. In Pi,
   invoke via /skill:hunkit; /hunkit
   is also accepted where that alias is exposed.
@@ -31,25 +32,27 @@ Launch one Hunk working-tree or commit review beside the current Pi and keep the
 ## Invocation
 
 ```text
-/skill:hunkit
+/skill:hunkit [--task <path>]
+/skill:hunkit --last <count> [--task <path>]
 /skill:hunkit --diff [--task <path>]
 /skill:hunkit <commit> [--task <path>]
-/hunkit
+/hunkit [--task <path>]
+/hunkit --last <count> [--task <path>]
 /hunkit --diff [--task <path>]
 /hunkit <commit> [--task <path>]
 ```
 
-With no argument, print this brief help and stop without inspecting Git, tmux, or Hunk:
+With no review source, review the latest commit exactly as if `--last 1` was supplied. `--last <count>` selects up to that many newest commits from `HEAD`'s first-parent chain, preserves them as a fixed oldest-to-newest sequence, and starts with the oldest selected commit. Require a positive integer count.
+
+Accept no review source, `--last <count>`, `--diff`, or one Git commit reference, followed optionally by `--task <path>`. Reject another argument order, additional arguments, a missing or invalid count, or any other option with this usage text:
 
 ```text
 Usage:
-  /hunkit --diff [--task <path>]      Review unstaged and untracked changes
-  /hunkit <commit> [--task <path>]    Review a specific commit
-
-Then use expit, expall, or revall.
+  /hunkit [--task <path>]                 Review the latest commit
+  /hunkit --last <count> [--task <path>]  Review the last commits
+  /hunkit --diff [--task <path>]          Review unstaged and untracked changes
+  /hunkit <commit> [--task <path>]        Review a specific commit
 ```
-
-Accept exactly `--diff` or one Git commit reference, followed optionally by `--task <path>`. Reject a task without a review source, another argument order, additional arguments, or any other option with the same usage text.
 
 ## Optional task context
 
@@ -65,15 +68,17 @@ Without `--task`, keep the existing behavior.
 
 ## Start the session
 
-1. After loading any optional task context, run the launcher with only the review source:
+1. After loading any optional task context, run the launcher with only the review source. Do not pass `--task` to the launcher:
 
    ```text
+   ruby ~/.ai/skills-shared/hunkit/scripts/hunkit.rb
+   ruby ~/.ai/skills-shared/hunkit/scripts/hunkit.rb --last <count>
    ruby ~/.ai/skills-shared/hunkit/scripts/hunkit.rb --diff
    ruby ~/.ai/skills-shared/hunkit/scripts/hunkit.rb <commit>
    ```
 
-   With `--diff`, the launcher validates Hunk-visible working-tree changes and starts `hunk diff --watch`. With a commit, it resolves the reference to an exact commit and starts `hunk show <sha>` without inspecting or changing the working tree. Both modes validate the Git repository and existing left-Pi/right-idle-shell tmux layout before sending any keys. Do not launch Hunk yourself or modify the tmux layout if validation fails.
-2. Preserve the repository, target pane, resolved commit when printed, and optional task context as the active Hunkit session.
+   With no source or `--last`, the launcher resolves a fixed oldest-to-newest first-parent commit sequence, starts `hunk show <oldest-sha>`, and prints the sequence. If fewer than the requested number exist, use all commits returned from `HEAD`. With `--diff`, it validates Hunk-visible working-tree changes and starts `hunk diff --watch`. With a commit, it resolves the reference to an exact commit and starts `hunk show <sha>` without inspecting or changing the working tree. Every mode validates the Git repository and existing left-Pi/right-idle-shell tmux layout before sending any keys. Do not launch Hunk yourself or modify the tmux layout if validation fails.
+2. Preserve the repository, target pane, resolved commit when printed, fixed review sequence when printed, review source mode, and optional task context as the active Hunkit session.
 3. Confirm the live Hunk session with `hunk session get --repo <repository> --json`. If Hunk is still starting, retry once. If no matching session exists after that, report the startup failure without closing or resetting either pane.
 4. Report that Hunk is ready and wait. Mention only the available triggers: `expit`, `expall`, and `revall`.
 
@@ -182,12 +187,20 @@ Apply this behavior to both `expall` and `revall` across the entire retained nar
 
 Apply this only after completing an `expall` or `revall` walkthrough launched for a commit. Do not suggest commits for `--diff`.
 
+For a default or `--last <count>` session:
+
+1. Use only the fixed oldest-to-newest review sequence printed by the launcher. Do not recalculate or extend it from the current Git state.
+2. Select the entry immediately after the active commit. If there is none, report that the selected commit sequence is complete.
+3. Read the selected commit's subject with `git -C <repository> show -s --format=%s <sha>` and retain its exact SHA as the suggested next commit.
+
+For an explicitly named commit session:
+
 1. Verify that the preserved full commit SHA appears as an exact line on `HEAD`'s first-parent chain with `git -C <repository> rev-list --first-parent HEAD`. If it does not, say that the next commit is ambiguous and do not guess.
 2. Find the immediate newer first-parent commit with `git -C <repository> rev-list --first-parent --reverse <commit>..HEAD` and select only the first returned SHA. Use ancestry order, never author or commit timestamps.
 3. If there is no returned SHA, report that the reviewed commit is already the newest commit on the current first-parent chain.
 4. Read the selected commit's subject with `git -C <repository> show -s --format=%s <sha>` and retain its exact SHA as the suggested next commit.
-5. Suggest continuing with the short SHA and subject. If skipped hunks remain, also report their count and say they can still be replayed with `show skipped`; continuing will discard that prior-commit walkthrough state.
-6. Wait for either `continue`, `show skipped`, or another user request. Do not advance automatically.
+
+When a next commit exists, suggest continuing with the short SHA and subject. If skipped hunks remain, also report their count and say they can still be replayed with `show skipped`; continuing will discard that prior-commit walkthrough state. Wait for either `continue`, `show skipped`, or another user request. Do not advance automatically.
 
 ### `continue`
 

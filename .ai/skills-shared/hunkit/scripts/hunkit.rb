@@ -8,14 +8,17 @@ require 'shellwords'
 module Hunkit
   HELP = <<~TEXT
     Usage:
-      hunkit.rb --diff      Review unstaged and untracked changes
-      hunkit.rb <commit>    Review a specific commit
+      hunkit.rb                 Review the latest commit
+      hunkit.rb --last <count>  Review the last commits
+      hunkit.rb --diff          Review unstaged and untracked changes
+      hunkit.rb <commit>        Review a specific commit
   TEXT
 
   class Error < StandardError; end
 
   CommandResult = Struct.new(:stdout, :stderr, :exit_status)
   Pane = Struct.new(:id, :left, :top, :width, :height, :command, :is_dead, keyword_init: true)
+  Review = Struct.new(:commit, :sequence)
 
   # Validates the repository and adjacent shell before sending the launch command.
   class Runner
@@ -23,28 +26,25 @@ module Hunkit
     PANE_FORMAT = "\#{pane_id}|\#{pane_left}|\#{pane_top}|\#{pane_width}|\#{pane_height}|" \
                   "\#{pane_current_command}|\#{pane_dead}"
 
-    def initialize(env: ENV, cwd: Dir.pwd, output: $stdout, command_runner: nil, commit_ref: nil)
+    def initialize(env: ENV, cwd: Dir.pwd, output: $stdout, command_runner: nil, review: {})
       @env = env
       @cwd = File.expand_path(cwd)
       @output = output
       @command_runner = command_runner || method(:capture)
-      @commit_ref = commit_ref
+      @commit_ref = review[:commit_ref]
+      @last_count = review[:last_count]
     end
 
     def run
       current_pane = validate_tmux_context!
       repository = resolve_repository
-      commit = resolve_commit(repository) if @commit_ref
+      review = resolve_review(repository)
       validate_hunk!
-      validate_working_tree_diff!(repository) unless commit
+      validate_working_tree_diff!(repository) unless review.commit
       target_pane = resolve_right_pane(current_pane)
       validate_idle_shell!(target_pane)
-      launch_hunk(repository, target_pane.id, commit)
-
-      @output.puts 'Hunk launched.'
-      @output.puts "Repository: #{repository}"
-      @output.puts "Commit: #{commit}" if commit
-      @output.puts "Pane: #{target_pane.id}"
+      launch_hunk(repository, target_pane.id, review.commit)
+      report_launch(repository, target_pane.id, review)
       repository
     end
 
@@ -82,7 +82,16 @@ module Hunkit
       raise Error, 'Git repository root does not exist'
     end
 
+    def resolve_review(repository)
+      return Review.new(resolve_commit(repository), nil) unless @last_count
+
+      sequence = resolve_last_commits(repository)
+      Review.new(sequence.first, sequence)
+    end
+
     def resolve_commit(repository)
+      return unless @commit_ref
+
       result = command(
         'git', '-C', repository, 'rev-parse', '--verify', '--end-of-options', "#{@commit_ref}^{commit}"
       )
@@ -92,6 +101,27 @@ module Hunkit
       raise Error, "Git returned an invalid commit for: #{@commit_ref}" unless commit.match?(/\A[0-9a-f]{40,64}\z/)
 
       commit
+    end
+
+    def resolve_last_commits(repository)
+      result = command('git', '-C', repository, 'rev-list', '--first-parent', "--max-count=#{@last_count}", 'HEAD')
+      raise Error, 'Unable to resolve commits from HEAD' unless result.exit_status.zero?
+
+      commits = result.stdout.lines.map(&:strip)
+      raise Error, 'No commits found on HEAD' if commits.empty?
+
+      is_valid = commits.all? { |commit| commit.match?(/\A[0-9a-f]{40,64}\z/) }
+      raise Error, 'Git returned an invalid commit sequence' unless is_valid
+
+      commits.reverse
+    end
+
+    def report_launch(repository, pane_id, review)
+      @output.puts 'Hunk launched.'
+      @output.puts "Repository: #{repository}"
+      @output.puts "Commit: #{review.commit}" if review.commit
+      @output.puts "Review sequence: #{review.sequence.join(' ')}" if review.sequence
+      @output.puts "Pane: #{pane_id}"
     end
 
     def validate_hunk!
@@ -187,23 +217,35 @@ module Hunkit
     end
   end
 
-  def self.cli(argv, env: ENV, output: $stdout, error: $stderr)
-    if argv.empty?
-      output.puts HELP
-      return 0
-    end
-
-    raise Error, HELP if argv.length > 1
-
-    argument = argv.first
-    raise Error, HELP if argument.start_with?('-') && argument != '--diff'
-
-    commit_ref = argument unless argument == '--diff'
-    Runner.new(env: env, output: output, commit_ref: commit_ref).run
+  def self.cli(argv, env: ENV, output: $stdout, error: $stderr, runner_class: Runner)
+    runner_class.new(env: env, output: output, review: parse_options(argv)).run
     0
   rescue Error => e
     error.puts e.message
     2
+  end
+
+  def self.parse_options(argv)
+    return { last_count: 1 } if argv.empty?
+    return parse_last_options(argv) if argv.first == '--last'
+
+    parse_single_option(argv)
+  end
+
+  def self.parse_last_options(argv)
+    count = argv[1]
+    raise Error, HELP unless argv.length == 2 && count.match?(/\A[1-9]\d*\z/)
+
+    { last_count: Integer(count, 10) }
+  end
+
+  def self.parse_single_option(argv)
+    raise Error, HELP unless argv.length == 1
+
+    argument = argv.first
+    raise Error, HELP if argument.start_with?('-') && argument != '--diff'
+
+    argument == '--diff' ? {} : { commit_ref: argument }
   end
 end
 
