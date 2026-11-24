@@ -95,6 +95,13 @@ export default function managerAttentionExtension(pi: ExtensionAPI): void {
 		await runAttentionHelper("--manager-clear");
 	}
 
+	pi.registerShortcut("ctrl+shift+i", {
+		description: "Dismiss Manager attention",
+		handler: async (ctx) => {
+			if (is_attention_active) await clearAttention(ctx);
+		},
+	});
+
 	pi.on("before_agent_start", async (event) => {
 		is_qa_response_pending = event.prompt.trim() === QA_PROMPT;
 	});
