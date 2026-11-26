@@ -1,0 +1,53 @@
+#!/usr/bin/osascript
+
+on run argv
+    if argv is {"--help"} then return "Usage: ghostty-close-others [--dry-run]" & linefeed & ¬
+        "Run from the Ghostty window you want to keep. Closing other windows stops their terminal processes without prompting."
+    if argv is not {} and argv is not {"--dry-run"} then error "Usage: ghostty-close-others [--dry-run]"
+    if application id "com.mitchellh.ghostty" is not running then return "Ghostty is not running."
+
+    with timeout of 5 seconds
+        tell application id "com.mitchellh.ghostty"
+            set windowIDs to id of every window
+            if windowIDs is {} then return "No Ghostty windows are open."
+            set keepID to id of front window
+        end tell
+        return my closeOthers(keepID, windowIDs, argv is {"--dry-run"})
+    end timeout
+end run
+
+on closeOthers(keepID, windowIDs, dryRun)
+    if windowIDs does not contain keepID then error "Could not identify the window to keep. No windows were closed."
+    set closedCount to 0
+    set preview to "Keep: "
+    tell application id "com.mitchellh.ghostty"
+        if dryRun then set preview to preview & name of window id keepID
+        repeat with candidate in windowIDs
+            set targetID to contents of candidate
+            if targetID is not keepID then
+                if dryRun then
+                    set preview to preview & linefeed & "Would close: " & name of window id targetID
+                else
+                    -- Resolve by stable ID, not an index that shifts after each close.
+                    close window (window id targetID)
+                    set closedCount to closedCount + 1
+                end if
+            end if
+        end repeat
+        if dryRun then return preview
+        -- Ghostty can acknowledge the close before the window disappears.
+        repeat 20 times
+            set remainingIDs to id of every window
+            if remainingIDs does not contain keepID then error "The window to keep is no longer open."
+            set allClosed to true
+            repeat with candidate in windowIDs
+                if (contents of candidate) is not keepID and remainingIDs contains (contents of candidate) then set allClosed to false
+            end repeat
+            if allClosed then exit repeat
+            delay 0.1
+        end repeat
+        if not allClosed then error "Ghostty did not close every requested window."
+        activate window (window id keepID)
+    end tell
+    return "Closed " & closedCount & " other Ghostty window(s)."
+end closeOthers
