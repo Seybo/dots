@@ -77,6 +77,7 @@ No prompt template commands found in scanned locations.
 | `00rtfm` | `.ai/rules/pi-global.md` | Read `.ai/rules/development-principles.md` and update the solution to follow it. |
 | `00rvu` | `.ai/rules/pi-global.md` | Review unstaged changes only. |
 | `00rw` | `.ai/rules/pi-global.md` | Rewrite the response using precise, natural, simple, and concise wording. |
+| `00ss` | `.ai/rules/pi-global.md` | Skill self-serve. Carry out the requested skill workflow from start to finish. |
 
 ## Notes
 

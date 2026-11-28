@@ -82,3 +82,4 @@ Use this file to map vague user wording to likely capabilities. The exact source
 - `00rtfm` → read the development principles, update the solution to follow them, and report the updates.
 - `00rvu` → review unstaged changes only; no specs or RuboCop.
 - `00rw` → rewrite the response using precise, natural, simple, concise wording.
+- `00ss`, `skill self-serve` → complete the skill workflow and routine setup yourself; ask only when you need access, approval, or a decision.

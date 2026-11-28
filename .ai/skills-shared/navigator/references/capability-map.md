@@ -90,6 +90,7 @@ This file is the curated, human-friendly map. Keep it concise. Generated invento
 - `00rtfm` — apply the development principles to the solution and report the updates.
 - `00rvu` — review unstaged changes only; do not run specs or RuboCop.
 - `00rw` — rewrite the response using precise, natural, simple, concise wording.
+- `00ss` — skill self-serve: handle routine setup, complete the workflow, and verify the result; ask only for access, approval, or a decision you need.
 
 ## Pi system docs
 

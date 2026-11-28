@@ -273,3 +273,6 @@ When the meaning is clear, act on them without asking for clarification.
 - `00rw` — Rewrite the response using precise, natural, simple, and concise wording.
   Prefer lists when they improve clarity.
 
+- `00ss` — Skill self-serve. Carry out the requested skill workflow from start to finish.
+  Handle routine setup yourself, such as creating a review-app test account or enabling the required feature flags there. Verify the result. Ask only when you need access, approval, or a decision you can’t make on your own. If blocked, say what you tried and exactly what you need.
+
