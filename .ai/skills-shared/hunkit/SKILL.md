@@ -2,8 +2,9 @@
 name: hunkit
 description: >-
   Launch Hunk for the latest commit by default, a fixed sequence of recent
-  first-parent commits, the current repository's working tree, or one specified
-  commit in an existing idle tmux pane directly right of Pi. Optionally use an
+  first-parent commits, the current branch's open PR squashed into one synthetic
+  commit, the working tree, or one specified commit in an existing idle tmux
+  pane directly right of Pi. Optionally use an
   explicit task file for intent context, then explain the focused hunk or walk
   fixed snapshots in narrative order with explanations, optional focused
   review, and bounded or first-parent commit continuation.
@@ -34,22 +35,25 @@ Launch one Hunk working-tree or commit review beside the current Pi and keep the
 ```text
 /skill:hunkit [--task <path>]
 /skill:hunkit --last <count> [--task <path>]
+/skill:hunkit --squash [--task <path>]
 /skill:hunkit --diff [--task <path>]
 /skill:hunkit <commit> [--task <path>]
 /hunkit [--task <path>]
 /hunkit --last <count> [--task <path>]
+/hunkit --squash [--task <path>]
 /hunkit --diff [--task <path>]
 /hunkit <commit> [--task <path>]
 ```
 
 With no review source, review the latest commit exactly as if `--last 1` was supplied. `--last <count>` selects up to that many newest commits from `HEAD`'s first-parent chain, preserves them as a fixed oldest-to-newest sequence, and starts with the oldest selected commit. Require a positive integer count.
 
-Accept no review source, `--last <count>`, `--diff`, or one Git commit reference, followed optionally by `--task <path>`. Reject another argument order, additional arguments, a missing or invalid count, or any other option with this usage text:
+Accept no review source, `--last <count>`, `--squash`, `--diff`, or one Git commit reference, followed optionally by `--task <path>`. Reject another argument order, additional arguments, a missing or invalid count, or any other option with this usage text:
 
 ```text
 Usage:
   /hunkit [--task <path>]                 Review the latest commit
   /hunkit --last <count> [--task <path>]  Review the last commits
+  /hunkit --squash [--task <path>]        Review the open PR as one commit
   /hunkit --diff [--task <path>]          Review unstaged and untracked changes
   /hunkit <commit> [--task <path>]        Review a specific commit
 ```
@@ -66,6 +70,20 @@ When `--task <path>` is present:
 
 Without `--task`, keep the existing behavior.
 
+## Squashed pull request
+
+For `--squash`, the launcher owns the complete deterministic preparation workflow:
+
+1. Require a clean working tree and index and a checked-out branch.
+2. Use `gh pr view` without a PR argument to resolve the current branch's open pull request. Fail rather than guess when it is missing, closed, malformed, or names another head branch.
+3. Run `git pull --ff-only`, read the PR again, and require local `HEAD` to equal the PR's pushed head OID exactly.
+4. Fetch the PR base branch from `origin` and resolve the merge base between the pushed head and the PR base OID.
+5. Require a non-empty diff between that merge base and the pushed head.
+6. Create an unreferenced commit with `git commit-tree`, using the pushed head tree, the merge base as its parent, and the exact subject `TEMP SQUASHED`.
+7. Launch Hunk for that synthetic commit. Do not create or move a branch, tag, or other ref; do not reset, rebase, merge, stage, or push.
+
+The fast-forward pull intentionally updates this separate review checkout to the exact pushed PR state. The synthetic commit remains unreachable and may later be removed by normal Git garbage collection.
+
 ## Start the session
 
 1. After loading any optional task context, run the launcher with only the review source. Do not pass `--task` to the launcher:
@@ -73,12 +91,13 @@ Without `--task`, keep the existing behavior.
    ```text
    ruby ~/.ai/skills-shared/hunkit/scripts/hunkit.rb
    ruby ~/.ai/skills-shared/hunkit/scripts/hunkit.rb --last <count>
+   ruby ~/.ai/skills-shared/hunkit/scripts/hunkit.rb --squash
    ruby ~/.ai/skills-shared/hunkit/scripts/hunkit.rb --diff
    ruby ~/.ai/skills-shared/hunkit/scripts/hunkit.rb <commit>
    ```
 
-   With no source or `--last`, the launcher resolves a fixed oldest-to-newest first-parent commit sequence, starts `hunk show <oldest-sha>`, and prints the sequence. If fewer than the requested number exist, use all commits returned from `HEAD`. With `--diff`, it validates Hunk-visible working-tree changes and starts `hunk diff --watch`. With a commit, it resolves the reference to an exact commit and starts `hunk show <sha>` without inspecting or changing the working tree. Every mode validates the Git repository and existing left-Pi/right-idle-shell tmux layout before sending any keys. Do not launch Hunk yourself or modify the tmux layout if validation fails.
-2. Preserve the repository, target pane, resolved commit when printed, fixed review sequence when printed, review source mode, and optional task context as the active Hunkit session.
+   With no source or `--last`, the launcher resolves a fixed oldest-to-newest first-parent commit sequence, starts `hunk show <oldest-sha>`, and prints the sequence. If fewer than the requested number exist, use all commits returned from `HEAD`. With `--squash`, it performs the squashed pull-request workflow above and starts `hunk show <temporary-sha>`. With `--diff`, it validates Hunk-visible working-tree changes and starts `hunk diff --watch`. With a commit, it resolves the reference to an exact commit and starts `hunk show <sha>` without inspecting or changing the working tree. Every mode validates the Git repository and existing left-Pi/right-idle-shell tmux layout before sending any keys. Do not launch Hunk yourself or modify the tmux layout if validation fails.
+2. Preserve the repository, target pane, resolved commit when printed, fixed review sequence when printed, review source mode, squashed PR summary when printed, and optional task context as the active Hunkit session.
 3. Confirm the live Hunk session with `hunk session get --repo <repository> --json`. If Hunk is still starting, retry once. If no matching session exists after that, report the startup failure without closing or resetting either pane.
 4. Report that Hunk is ready and wait. Mention only the available triggers: `expit`, `expall`, and `revall`.
 
@@ -185,7 +204,7 @@ Apply this behavior to both `expall` and `revall` across the entire retained nar
 
 ### Commit continuation
 
-Apply this only after completing an `expall` or `revall` walkthrough launched for a commit. Do not suggest commits for `--diff`.
+Apply this only after completing an `expall` or `revall` walkthrough launched for a normal commit or `--last` sequence. Do not suggest commits for `--diff` or `--squash`; report that the selected squashed PR review is complete.
 
 For a default or `--last <count>` session:
 
@@ -214,7 +233,8 @@ When a next commit exists, suggest continuing with the short SHA and subject. If
 
 - Explanations and reviews appear in Pi only. Add Hunk inline notes only after a separate explicit user request.
 - `revall` explicitly authorizes the focused review described above. Outside `revall`, do not perform a full review unless the user separately and explicitly requests one.
-- Do not edit code, stage changes, or run checks unless the user separately and explicitly requests that action.
+- Do not edit code, stage changes, or run checks unless the user separately and explicitly requests that action. The fast-forward pull and unreferenced `commit-tree` object defined for an explicit `--squash` invocation are the only exceptions.
+- Never push from Hunkit. `--squash` must not reset, rebase, merge, amend, or move any ref.
 - Never create, split, move, swap, select, replace, reset, close, or kill tmux panes, windows, sessions, shells, or processes.
 - Never close Hunk. The user exits it manually in the right pane, returning to the pane's existing shell and working directory.
 - Do not reuse an already-running Hunk process through a new Hunkit invocation; the launcher requires an idle right pane.

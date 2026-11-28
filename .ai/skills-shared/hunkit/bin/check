@@ -11,6 +11,8 @@ ruby -ryaml -e '
   YAML.safe_load(frontmatter)
   abort("missing last-commit workflow") unless text.include?("--last <count>")
   abort("missing fixed review sequence") unless text.include?("fixed oldest-to-newest review sequence")
+  abort("missing squash workflow") unless text.include?("## Squashed pull request")
+  abort("missing temporary squash subject") unless text.include?("TEMP SQUASHED")
   abort("missing task context workflow") unless text.include?("## Optional task context")
   abort("missing narrative workflow") unless text.include?("### Narrative walkthrough order")
   abort("missing repetition workflow") unless text.include?("### Default repetition skipping")

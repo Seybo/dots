@@ -10,7 +10,7 @@ This file is the curated, human-friendly map. Keep it concise. Generated invento
 ## GitHub / PRs / code review
 
 - `/skill:super-review` — default deep code-review workflow for PRs, branches, diffs, and uncommitted changes.
-- `/skill:hunkit [--last <count>|--diff|<commit>] [--task <path>]` — launch Hunk for the latest commit by default, a fixed recent commit sequence, working-tree changes, or one explicit commit, then explain or review hunks in narrative order and continue through the selected commits.
+- `/skill:hunkit [--last <count>|--squash|--diff|<commit>] [--task <path>]` — launch Hunk for the latest commit by default, a fixed recent commit sequence, the current branch's open PR as one synthetic commit, working-tree changes, or one explicit commit, then explain or review hunks in narrative order.
 - `/skill:claude-super-fix` — verify and apply real, in-scope fixes from a saved super-review report.
 - `/skill:addressit` — interactively fetch and address GitHub PR review comments one at a time.
 - `/skill:autofix` — import, decide, implement, and repeatedly review GitHub or local Reported Issues.

@@ -37,6 +37,13 @@ class HunkitCliSpec < Minitest::Test
     assert_equal 2, FakeRunner.options.fetch(:review).fetch(:last_count)
   end
 
+  def test_routes_a_squashed_pull_request
+    status = run_cli(['--squash'])
+
+    assert_equal 0, status
+    assert_equal true, FakeRunner.options.fetch(:review).fetch(:is_squash)
+  end
+
   def test_routes_the_working_tree_diff
     status = run_cli(['--diff'])
 
