@@ -53,7 +53,7 @@ Do not ask the user to invoke it again. Treat the invocation and/or received ski
    - If neither repository has staged, unstaged, or untracked changes, report that there is nothing to commit and stop.
    - Continue with only the repositories that have changes.
 
-2. **Run dots-check before reviewing content**
+2. **Run pre-commit dots-check before reviewing content**
    - In every changed repository, scan unstaged tracked changes and untracked files. Run the scanner from that repository so it resolves the correct Git root:
      ```bash
      cd "$STOW_DIR" && "$HOME/.dots/.agents/skills/dots-check/scripts/scan.rb" --unstaged --untracked
@@ -139,16 +139,16 @@ Do not ask the user to invoke it again. Treat the invocation and/or received ski
    - If the scan returns `0`, report that repository's post-commit dots-check passed.
    - If the scan returns `1`, compare findings against findings the user explicitly approved ignoring during the pre-commit scan. Treat a finding as expected only when the repository, rule, path, and relevant snippet clearly match the approved finding. Stop and ask the user about any new or changed finding.
    - If the scan returns `2`, stop and report the scanner error.
-   - Include each changed repository's post-commit scan result in the final response.
+   - Report post-commit scan results only for repositories where new commits were created.
 
 ## Output format
 
-Use this structure:
+In the approval preview, show the pre-commit scan results, repo-fit review, and suggested commits. Omit the post-commit section.
 
 ```text
-Dots-check:
-- dots: pass|findings|error|not run
-- refs: pass|findings|error|not run
+Pre-commit dots-check:
+- [dots|refs]: pass|findings|error
+
 Repo-fit review:
 - ok: ...
 - questionable: ...
@@ -158,12 +158,15 @@ Suggested commits:
    Include:
    - path
    Rationale: ...
+```
 
+List only repositories that were scanned. End the approval preview with the exact question: `proceed with all the commits?`
+
+After creating commits, report the commit IDs and subjects, followed by the scan results:
+
+```text
 Post-commit dots-check:
-- dots: not run|pass|expected findings|unexpected findings|error
-- refs: not run|pass|expected findings|unexpected findings|error
+- [dots|refs]: pass|expected findings|unexpected findings|error
 ```
 
 Add a `Needs your decision:` section only when the agent is blocked and cannot proceed without user input. Do not add it merely because approval is pending.
-
-Keep the output concise and specific. Show the proposed groups, then end with the exact question: `proceed with all the commits?` If no approval has been given, state that no files were staged or committed.
