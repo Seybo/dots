@@ -1,3 +1,5 @@
+import { fileURLToPath } from "node:url";
+
 type Fence = {
 	character: "`" | "~";
 	length: number;
@@ -24,6 +26,13 @@ const PATH_PATTERN = /^(?<path>[A-Za-z0-9._@+%~/-]+?)(?::\d+(?::\d+)?)?$/;
 
 function normalizePath(candidate: string): string | undefined {
 	const value = candidate.replace(/[.,;:!?]+$/, "");
+	if (value.startsWith("file://")) {
+		try {
+			return fileURLToPath(value);
+		} catch {
+			return undefined;
+		}
+	}
 	const path = value.match(PATH_PATTERN)?.groups?.path;
 	if (!path || !path.includes("/") || path.includes("//") || path.endsWith("/")) return undefined;
 

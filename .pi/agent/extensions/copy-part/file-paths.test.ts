@@ -34,6 +34,32 @@ test("strips Markdown and inline-code wrappers plus sentence punctuation", () =>
 	]);
 });
 
+test("converts Markdown file URLs into local paths in response order", () => {
+	const directory = "/tmp/monthly-reports";
+	const markdown = `[PDF report](file://${directory}/report.pdf) · [Markdown report](file://${directory}/report.md)`;
+
+	assert.deepEqual(extractFilePaths(markdown), [`${directory}/report.pdf`, `${directory}/report.md`]);
+});
+
+test("decodes local file URLs without requiring files to exist", () => {
+	assert.deepEqual(
+		extractFilePaths("Use `file:///tmp/Monthly%20Report.pdf` or file://localhost/tmp/report.md."),
+		["/tmp/Monthly Report.pdf", "/tmp/report.md"],
+	);
+});
+
+test("ignores malformed, remote, and fenced file URLs", () => {
+	const markdown = [
+		"[Remote](file://remote-host/tmp/report.pdf)",
+		"[Malformed](file:///tmp/report%ZZ.pdf)",
+		"```text",
+		"file:///tmp/hidden.pdf",
+		"```",
+	].join("\n");
+
+	assert.deepEqual(extractFilePaths(markdown), []);
+});
+
 test("preserves repeated path occurrences", () => {
 	const markdown = "src/app/main.ts then [the same file](src/app/main.ts)";
 
