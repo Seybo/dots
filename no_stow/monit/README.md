@@ -1,10 +1,12 @@
 # Monit CPU alerts
 
-Free macOS high-CPU notifications using Monit plus custom Hammerspoon opacity-controlled alerts, with `osascript` notification fallback.
+Free macOS high-CPU notifications using Monit plus custom Hammerspoon canvas alerts, with `osascript` notification fallback.
 
 ## Why this setup
 
-Monit is a good fit for rules such as "process matching this regex uses more than 30% CPU for 60 seconds". The notifier script prefers a custom Hammerspoon drawing for top-right opacity-controlled floating alerts and falls back to non-modal macOS notification banners via `osascript display notification`. Hammerspoon reads `~/.dots/themes/active/ghostty` at notification time, uses the active terminal `background` at 90% opacity, chooses black or white text by luminance, estimates alert height from wrapped text with min/max bounds, and renders alerts as a compact service/match plus CPU-threshold summary.
+Monit is a good fit for rules such as "process matching this regex uses more than 30% CPU for 60 seconds". The notifier script prefers a custom Hammerspoon canvas for top-right opacity-controlled floating alerts and falls back to non-modal macOS notification banners via `osascript display notification`. Hammerspoon reads `~/.dots/themes/active/ghostty` at notification time, uses the active terminal `background` at 90% opacity, chooses black or white text by luminance, estimates alert height from wrapped text with min/max bounds, and renders alerts as a compact service/match plus CPU-threshold summary.
+
+The `osascript` fallback is best-effort only. It does not provide the Hammerspoon path's guaranteed full-screen visibility, critical-alert persistence, click dismissal, or automatic clearing.
 
 This setup differs slightly from generic snippets:
 
@@ -62,8 +64,9 @@ Arguments:
 4. seconds over threshold, default `60`
 5. notification cooldown seconds, default `300`
 6. optional exclusion regex
+7. alert level: `normal` or `critical`, default `normal`
 
-When a specific tier overlaps a catch-all scan, exclude the tier's process regex from the catch-all scan so each process uses only one threshold.
+When a specific tier overlaps a catch-all scan, exclude the tier's process regex from the catch-all scan so each process uses only one threshold. Hammerspoon hides its Dock icon so styled alerts remain visible over full-screen apps. Critical alerts persist until dismissed or until the process drops below the threshold.
 
 ## Start at login
 

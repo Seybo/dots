@@ -1,6 +1,8 @@
 require("hs.ipc")
 
-local drawing = require("hs.drawing")
+hs.dockicon.hide()
+
+local canvas = require("hs.canvas")
 local styledtext = require("hs.styledtext")
 local timer = require("hs.timer")
 
@@ -11,6 +13,8 @@ hs.hotkey.bind({ "ctrl" }, "=", function()
 end)
 
 local activeMonitAlerts = {}
+local criticalMonitAlerts = {}
+local dismissedCriticalAlertKeys = {}
 
 local monitAlertStyle = {
   width = 336,
@@ -27,6 +31,12 @@ local monitAlertStyle = {
   textFont = ".AppleSystemUIFont",
   textSize = 13,
 }
+
+local textMeasurementCanvas = canvas.new({ x = 0, y = 0, w = 1, h = 1 }):appendElements({
+  type = "text",
+  textFont = monitAlertStyle.textFont,
+  textSize = monitAlertStyle.textSize,
+})
 
 local function themeRoot()
   return os.getenv("STOW_DIR") or (os.getenv("HOME") .. "/.dots")
@@ -96,6 +106,15 @@ local function activeMonitTheme()
   }
 end
 
+local function criticalMonitTheme()
+  return {
+    backgroundColor = { red = 0.46, green = 0.03, blue = 0.03, alpha = 0.97 },
+    textColor = { white = 1, alpha = 1 },
+    strokeColor = { red = 1, green = 0.72, blue = 0.12, alpha = 1 },
+    highlightColor = { red = 1, green = 0.82, blue = 0.2, alpha = 1 },
+  }
+end
+
 local function activeAlertIndex(alert)
   for index, candidate in ipairs(activeMonitAlerts) do
     if candidate == alert then
@@ -110,13 +129,11 @@ local function removeMonitAlert(alert)
   if index then
     table.remove(activeMonitAlerts, index)
   end
-
-  for _, item in ipairs(alert.drawings) do
-    item:hide(monitAlertStyle.fadeOutDuration)
-    timer.doAfter(monitAlertStyle.fadeOutDuration, function()
-      item:delete()
-    end)
+  if alert.key then
+    criticalMonitAlerts[alert.key] = nil
   end
+
+  alert.canvas:delete(monitAlertStyle.fadeOutDuration)
 end
 
 local function nextAlertYOffset()
@@ -149,7 +166,7 @@ local function cpuSummaryFrom(subtitle)
 end
 
 local function serviceNameFrom(title)
-  return capitalized(title:match("High CPU:%s*(.+)") or "process")
+  return capitalized(title:match("^[^:]+:%s*(.+)") or "process")
 end
 
 local function monitBody(title, subtitle, message)
@@ -168,8 +185,12 @@ local function monitBody(title, subtitle, message)
   )
 end
 
+local function measuredTextSize(text)
+  return textMeasurementCanvas:minimumTextSize(1, text)
+end
+
 local function measuredLineHeight()
-  local size = drawing.getTextDrawingSize("Hg", { font = monitAlertStyle.textFont, size = monitAlertStyle.textSize })
+  local size = measuredTextSize("Hg")
   return math.ceil((size and size.h or monitAlertStyle.textSize) * 1.1)
 end
 
@@ -178,7 +199,7 @@ local function measuredWrappedLineCount(line, usableWidth)
     return 1
   end
 
-  local size = drawing.getTextDrawingSize(line, { font = monitAlertStyle.textFont, size = monitAlertStyle.textSize })
+  local size = measuredTextSize(line)
   local width = size and size.w or 0
   return math.max(1, math.ceil(width / usableWidth))
 end
@@ -186,7 +207,7 @@ end
 local function estimatedAlertHeight(body)
   local usableWidth = monitAlertStyle.width - monitAlertStyle.padding * 2
   local lineHeight = measuredLineHeight()
-  local bodySize = drawing.getTextDrawingSize(body, { font = monitAlertStyle.textFont, size = monitAlertStyle.textSize })
+  local bodySize = measuredTextSize(body)
   local measuredHeight = bodySize and bodySize.h or monitAlertStyle.minHeight
   local extraWrappedLines = 0
 
@@ -234,8 +255,35 @@ local function monitStyledText(body, textColor, highlightColor)
   return textObject
 end
 
-function monitNotify(title, subtitle, message)
-  local theme = activeMonitTheme()
+function monitNotify(title, subtitle, message, alertLevel, alertAction, alertKey)
+  alertLevel = alertLevel or "normal"
+  alertAction = alertAction or "show"
+  alertKey = alertKey or ""
+
+  if alertAction == "clear" then
+    local alert = criticalMonitAlerts[alertKey]
+    if alert then
+      removeMonitAlert(alert)
+    end
+    dismissedCriticalAlertKeys[alertKey] = nil
+    return
+  end
+
+  local isCritical = alertLevel == "critical"
+  if not isCritical and alertKey ~= "" and
+    (criticalMonitAlerts[alertKey] or dismissedCriticalAlertKeys[alertKey]) then
+    return
+  end
+
+  if isCritical then
+    local existingAlert = criticalMonitAlerts[alertKey]
+    if existingAlert then
+      removeMonitAlert(existingAlert)
+    end
+    dismissedCriticalAlertKeys[alertKey] = nil
+  end
+
+  local theme = isCritical and criticalMonitTheme() or activeMonitTheme()
   local screenFrame = hs.screen.mainScreen():frame()
   local body = monitBody(title, subtitle, message)
   local alertHeight = estimatedAlertHeight(body)
@@ -246,31 +294,54 @@ function monitNotify(title, subtitle, message)
     h = alertHeight,
   }
   local textFrame = {
-    x = frame.x + monitAlertStyle.padding,
-    y = frame.y + monitAlertStyle.padding,
+    x = monitAlertStyle.padding,
+    y = monitAlertStyle.padding,
     w = frame.w - monitAlertStyle.padding * 2,
     h = frame.h - monitAlertStyle.padding * 2,
   }
   local styledBody = monitStyledText(body, theme.textColor, theme.highlightColor)
-
-  local background = drawing.rectangle(frame)
-    :setFill(true)
-    :setFillColor(theme.backgroundColor)
-    :setStroke(true)
-    :setStrokeColor(theme.strokeColor)
-    :setStrokeWidth(1)
-    :setRoundedRectRadii(monitAlertStyle.radius, monitAlertStyle.radius)
-    :bringToFront(false)
+  local alertCanvas = canvas.new(frame):appendElements(
+    {
+      id = "background",
+      type = "rectangle",
+      action = "strokeAndFill",
+      frame = { x = 0, y = 0, w = frame.w, h = frame.h },
+      fillColor = theme.backgroundColor,
+      strokeColor = theme.strokeColor,
+      strokeWidth = isCritical and 2 or 1,
+      roundedRectRadii = { xRadius = monitAlertStyle.radius, yRadius = monitAlertStyle.radius },
+      trackMouseDown = isCritical,
+    },
+    {
+      id = "text",
+      type = "text",
+      frame = textFrame,
+      text = styledBody,
+      trackMouseDown = isCritical,
+    }
+  )
+    :behavior({ "canJoinAllSpaces" })
+    :bringToFront(true)
     :show(monitAlertStyle.fadeInDuration)
 
-  local text = drawing.text(textFrame, styledBody)
-    :orderAbove(background)
-    :show(monitAlertStyle.fadeInDuration)
-
-  local alert = { drawings = { background, text }, height = alertHeight }
+  local alert = {
+    canvas = alertCanvas,
+    height = alertHeight,
+    key = isCritical and alertKey or nil,
+  }
   table.insert(activeMonitAlerts, alert)
 
-  timer.doAfter(monitAlertStyle.duration, function()
-    removeMonitAlert(alert)
-  end)
+  if isCritical then
+    criticalMonitAlerts[alertKey] = alert
+    alertCanvas:mouseCallback(function(_, event)
+      if event == "mouseDown" then
+        dismissedCriticalAlertKeys[alertKey] = true
+        removeMonitAlert(alert)
+      end
+    end)
+  else
+    timer.doAfter(monitAlertStyle.duration, function()
+      removeMonitAlert(alert)
+    end)
+  end
 end

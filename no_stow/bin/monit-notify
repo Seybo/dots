@@ -9,23 +9,34 @@ pid="${MONIT_PROCESS_PID:-?}"
 cpu="${MONIT_PROCESS_CPU_PERCENT:-?}"
 description="${MONIT_DESCRIPTION:-CPU threshold exceeded}"
 host="${MONIT_HOST:-$(hostname -s 2>/dev/null || hostname)}"
+alert_level="${MONIT_ALERT_LEVEL:-normal}"
+alert_action="${MONIT_ALERT_ACTION:-show}"
+alert_key="${MONIT_ALERT_KEY:-$pid}"
 
-title="High CPU: ${service}"
+title_prefix="High CPU"
+[[ "$alert_level" == critical ]] && title_prefix="Critical CPU"
+title="${title_prefix}: ${service}"
 subtitle="PID ${pid}, CPU ${cpu}% on ${host}"
 message="${description} (${event})"
 
 log_dir="$HOME/Library/Logs"
 mkdir -p "$log_dir"
-printf '%s\t%s\t%s\t%s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "$title" "$subtitle" "$message" >> "$log_dir/monit-notify.log"
+printf '%s\t%s\t%s\t%s\tlevel=%s\taction=%s\tkey=%s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "$title" "$subtitle" "$message" "$alert_level" "$alert_action" "$alert_key" >> "$log_dir/monit-notify.log"
 
 if command -v hs >/dev/null 2>&1; then
   hs_title_file="$(mktemp)"
   hs_subtitle_file="$(mktemp)"
   hs_message_file="$(mktemp)"
+  hs_level_file="$(mktemp)"
+  hs_action_file="$(mktemp)"
+  hs_key_file="$(mktemp)"
 
   printf '%s' "$title" > "$hs_title_file"
   printf '%s' "$subtitle" > "$hs_subtitle_file"
   printf '%s' "$message" > "$hs_message_file"
+  printf '%s' "$alert_level" > "$hs_level_file"
+  printf '%s' "$alert_action" > "$hs_action_file"
+  printf '%s' "$alert_key" > "$hs_key_file"
 
   hs_title_path="${hs_title_file//\\/\\\\}"
   hs_title_path="${hs_title_path//\"/\\\"}"
@@ -33,16 +44,24 @@ if command -v hs >/dev/null 2>&1; then
   hs_subtitle_path="${hs_subtitle_path//\"/\\\"}"
   hs_message_path="${hs_message_file//\\/\\\\}"
   hs_message_path="${hs_message_path//\"/\\\"}"
+  hs_level_path="${hs_level_file//\\/\\\\}"
+  hs_level_path="${hs_level_path//\"/\\\"}"
+  hs_action_path="${hs_action_file//\\/\\\\}"
+  hs_action_path="${hs_action_path//\"/\\\"}"
+  hs_key_path="${hs_key_file//\\/\\\\}"
+  hs_key_path="${hs_key_path//\"/\\\"}"
 
-  hs_command="local function read(path) local file = assert(io.open(path, 'r')); local value = file:read('*a'); file:close(); return value end; monitNotify(read(\"$hs_title_path\"), read(\"$hs_subtitle_path\"), read(\"$hs_message_path\"))"
+  hs_command="local function read(path) local file = assert(io.open(path, 'r')); local value = file:read('*a'); file:close(); return value end; monitNotify(read(\"$hs_title_path\"), read(\"$hs_subtitle_path\"), read(\"$hs_message_path\"), read(\"$hs_level_path\"), read(\"$hs_action_path\"), read(\"$hs_key_path\"))"
 
   if hs -c "$hs_command" </dev/null >> "$log_dir/monit-notify.log" 2>&1; then
-    rm -f "$hs_title_file" "$hs_subtitle_file" "$hs_message_file"
+    rm -f "$hs_title_file" "$hs_subtitle_file" "$hs_message_file" "$hs_level_file" "$hs_action_file" "$hs_key_file"
     exit 0
   fi
 
-  rm -f "$hs_title_file" "$hs_subtitle_file" "$hs_message_file"
+  rm -f "$hs_title_file" "$hs_subtitle_file" "$hs_message_file" "$hs_level_file" "$hs_action_file" "$hs_key_file"
 fi
+
+[[ "$alert_action" == clear ]] && exit 0
 
 /usr/bin/osascript \
   -e 'on run argv' \

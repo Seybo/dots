@@ -3,12 +3,13 @@ set -u
 
 PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
 
-name=${1:?usage: monit-cpu-scan <name> <process-regex> [cpu_percent] [seconds] [cooldown_seconds] [exclude_regex]}
-regex=${2:?usage: monit-cpu-scan <name> <process-regex> [cpu_percent] [seconds] [cooldown_seconds] [exclude_regex]}
+name=${1:?usage: monit-cpu-scan <name> <process-regex> [cpu_percent] [seconds] [cooldown_seconds] [exclude_regex] [alert_level]}
+regex=${2:?usage: monit-cpu-scan <name> <process-regex> [cpu_percent] [seconds] [cooldown_seconds] [exclude_regex] [alert_level]}
 threshold=${3:-30}
 seconds=${4:-60}
 cooldown_seconds=${5:-300}
 exclude_regex=${6:-}
+alert_level=${7:-normal}
 
 state_dir="$HOME/Library/Application Support/monit/cpu-scan-state/$name"
 log_file="$HOME/Library/Logs/monit-cpu-scan.log"
@@ -76,14 +77,18 @@ while IFS=$'\t' read -r pid ppid cpu comm; do
   duration=$(( now - first_seen ))
   since_notification=$(( now - notified_at ))
 
-  if (( duration >= seconds && since_notification >= cooldown_seconds )); then
+  if (( duration >= seconds && since_notification >= cooldown_seconds )) &&
+    [[ "$alert_level" != critical || "$notified_at" == 0 ]]; then
     MONIT_SERVICE="$process_name" \
     MONIT_PROCESS_PID="$pid" \
     MONIT_PROCESS_CPU_PERCENT="$cpu" \
+    MONIT_ALERT_LEVEL="$alert_level" \
+    MONIT_ALERT_ACTION="show" \
+    MONIT_ALERT_KEY="$pid" \
     MONIT_DESCRIPTION="Process matched '$process_name' exceeded ${threshold}% CPU for ${duration}s" \
     "$notify_script"
     notified_at=$now
-    printf '%s\t%s\tpid=%s\tcpu=%s\tduration=%ss\tprocess=%s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "$name" "$pid" "$cpu" "$duration" "$process_name" >> "$log_file"
+    printf '%s\t%s\tpid=%s\tcpu=%s\tduration=%ss\tprocess=%s\tlevel=%s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "$name" "$pid" "$cpu" "$duration" "$process_name" "$alert_level" >> "$log_file"
   fi
 
   printf '%s\n%s\n' "$first_seen" "$notified_at" > "$state_file"
@@ -92,6 +97,20 @@ done < "$results_file"
 for state_file in "$state_dir"/*.state(N); do
   pid=${state_file:t:r}
   if ! grep -Fxq "$pid" "$hot_pids_file" 2>/dev/null; then
+    notified_at=$(sed -n '2p' "$state_file")
+    [[ "$notified_at" =~ '^[0-9]+$' ]] || notified_at=0
+
+    if [[ "$alert_level" == critical ]] && (( notified_at > 0 )); then
+      MONIT_SERVICE="$name" \
+      MONIT_PROCESS_PID="$pid" \
+      MONIT_ALERT_LEVEL="critical" \
+      MONIT_ALERT_ACTION="clear" \
+      MONIT_ALERT_KEY="$pid" \
+      MONIT_DESCRIPTION="CPU returned below ${threshold}%" \
+      "$notify_script"
+      printf '%s\t%s\tpid=%s\taction=clear\tlevel=critical\n' "$(date '+%Y-%m-%d %H:%M:%S')" "$name" "$pid" >> "$log_file"
+    fi
+
     rm -f "$state_file"
   fi
 done
