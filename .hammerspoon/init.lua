@@ -4,7 +4,7 @@ local drawing = require("hs.drawing")
 local styledtext = require("hs.styledtext")
 local timer = require("hs.timer")
 
-hs.hotkey.bind({ "ctrl", "alt", "cmd" }, "R", hs.reload)
+hs.hotkey.bind({ "cmd", "alt" }, "R", hs.reload)
 
 hs.hotkey.bind({ "ctrl" }, "=", function()
   hs.eventtap.keyStrokes("=>")
