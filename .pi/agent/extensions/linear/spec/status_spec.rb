@@ -105,24 +105,36 @@ RSpec.describe 'Changing Linear issue status' do
     end)
   end
 
-  it 'does not trust a successful mutation when saved status differs' do
-    readback_request.to_return(body: JSON.generate('data' => { 'issue' => issue }))
-    expect { client.set_issue_status('HCD-123', target.fetch('name')) }
-      .to raise_error(Linear::Error, /could not be verified/)
+  it 'waits for stale reads to catch up without submitting the write again' do
+    allow(client).to receive(:sleep)
+    stale = { body: JSON.generate('data' => { 'issue' => issue }) }
+    current = { body: JSON.generate('data' => { 'issue' => saved }) }
+    readback_request.to_return(stale, stale, current)
+    expect(client.set_issue_status('HCD-123', target.fetch('name'))).to eq(saved)
     expect_one_status_mutation
   end
 
-  it 'reports an unverified change when read-back fails' do
+  it 'reports an accepted write as pending when bounded verification never confirms it' do
+    allow(client).to receive(:sleep)
+    readback = readback_request.to_return(body: JSON.generate('data' => { 'issue' => issue }))
+    expect { client.set_issue_status('HCD-123', target.fetch('name')) }
+      .to raise_error(Linear::Error, /accepted the status update, but verification is pending.*do not retry the write/)
+    expect(readback).to have_been_requested.times(6)
+    expect_one_status_mutation
+  end
+
+  it 'reports pending verification when read-back raises an API error' do
     readback_request.to_return(status: 503)
     expect { client.set_issue_status('HCD-123', target.fetch('name')) }
-      .to raise_error(Linear::Error, /could not be verified.*503/)
+      .to raise_error(Linear::Error, /verification is pending.*503/)
     expect_one_status_mutation
   end
 
   it 'rejects incomplete read-back state without claiming success' do
+    allow(client).to receive(:sleep)
     readback_request.to_return(body: JSON.generate('data' => { 'issue' => saved.reject { |key| key == 'state' } }))
     expect { client.set_issue_status('HCD-123', target.fetch('name')) }
-      .to raise_error(Linear::Error, /could not be verified/)
+      .to raise_error(Linear::Error, /verification is pending/)
     expect_one_status_mutation
   end
 
@@ -132,11 +144,12 @@ RSpec.describe 'Changing Linear issue status' do
     expect_one_status_mutation
   end
 
-  it 'stops after a timed-out mutation and mismatching saved status' do
+  it 'stops after a timed-out mutation and one mismatching read-back' do
     query_request('issueUpdate(').to_timeout
-    readback_request.to_return(body: JSON.generate('data' => { 'issue' => issue }))
+    readback = readback_request.to_return(body: JSON.generate('data' => { 'issue' => issue }))
     expect { client.set_issue_status('HCD-123', target.fetch('name')) }
       .to raise_error(Linear::Error, /could not be verified/)
+    expect(readback).to have_been_requested.once
     expect_one_status_mutation
   end
 

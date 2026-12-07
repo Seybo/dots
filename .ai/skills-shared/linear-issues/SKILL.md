@@ -69,10 +69,12 @@ to verify its saved status. It does not publish local Markdown, change assignmen
 priority or archive state, or create workflow states. Existing issue reads return
 `state` and team information for status context.
 
-An uncertain mutation triggers one automatic read-back, not a mutation retry. A
-matching saved state confirms success. A mismatch or failed verification reports
-that the change could not be verified and stops. Inspect Linear before any further
-explicit status request; never blindly repeat the write.
+After Linear accepts a status update, the CLI retries stale reads for a bounded
+period, up to 31 seconds of waiting between requests. It never retries the
+write. If the read-back still does not confirm the new status, the CLI reports
+that the update was accepted but verification is pending. Read the issue again
+instead of rerunning the write. An uncertain mutation still triggers just one
+read-back; inspect Linear before any further explicit status request.
 
 After verified success, report the identifier, title, saved status, URL and exact
 returned branch name. Never claim success from the mutation response alone.

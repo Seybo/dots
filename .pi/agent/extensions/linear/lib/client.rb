@@ -16,6 +16,7 @@ module Linear
     SUMMARY_FIELDS = 'id identifier title url archivedAt team { id key name } state { id name type }'
     TYPES = %w[Bug Feature Improvement Chore].freeze
     WRITE_WARNING = 'Write outcome may be uncertain; inspect Linear before retrying. Do not blindly repeat the write.'
+    STATUS_READ_DELAYS = [0, 1, 2, 4, 8, 16].freeze
 
     def initialize(api_key: ENV.fetch('LINEAR_API_KEY', nil))
       @api_key = api_key
@@ -159,19 +160,29 @@ module Linear
       rescue Error => error
         write_error = error.message
       end
-      begin
-        saved = read_issue(issue.fetch('id'))
-        unless valid_strings?(saved['state'], %w[id name]) && saved.fetch('state').fetch('id') == state.fetch('id')
-          raise Error, 'Saved status does not match the requested status'
-        end
-      rescue Error => error
-        details = [write_error, error.message].compact.join('; ')
-        raise Error, "Status change could not be verified: #{details}. Inspect Linear before another status request."
-      end
-      saved
+      verify_status(issue.fetch('id'), state.fetch('id'), write_error)
     end
 
     private
+
+    def verify_status(issue_id, state_id, write_error)
+      # Linear can acknowledge a status change before its issue reads reflect it.
+      delays = write_error ? [0] : STATUS_READ_DELAYS
+      delays.each do |delay|
+        sleep(delay) if delay.positive?
+        saved = read_issue(issue_id)
+        return saved if valid_strings?(saved['state'], %w[id name]) && saved.dig('state', 'id') == state_id
+      end
+      raise Error, 'Saved status does not match the requested status'
+    rescue Error => error
+      if write_error
+        raise Error, "Status change could not be verified: #{write_error}; #{error.message}. " \
+                     'Inspect Linear before another status request.'
+      end
+
+      raise Error, "Linear accepted the status update, but verification is pending: #{error.message}. " \
+                   'Read the issue again; do not retry the write.'
+    end
 
     def read_issue(id)
       data = request("query($id: String!) { issue(id: $id) { #{ISSUE_FIELDS} } }", { 'id' => id })
