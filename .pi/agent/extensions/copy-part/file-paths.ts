@@ -28,12 +28,13 @@ function normalizePath(candidate: string): string | undefined {
 	const value = candidate.replace(/[.,;:!?]+$/, "");
 	if (value.startsWith("file://")) {
 		try {
-			return fileURLToPath(value);
+			const url = new URL(value);
+			return fileURLToPath(url) + url.hash;
 		} catch {
 			return undefined;
 		}
 	}
-	const path = value.match(PATH_PATTERN)?.groups?.path;
+	const path = value.split("#", 1)[0]!.match(PATH_PATTERN)?.groups?.path;
 	if (!path || !path.includes("/") || path.includes("//") || path.endsWith("/")) return undefined;
 
 	if (path.startsWith("~/")) return value;

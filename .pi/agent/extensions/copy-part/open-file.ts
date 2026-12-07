@@ -15,8 +15,9 @@ export type TmuxPane = {
 };
 
 export function resolveFileReference(reference: string, cwd: string, home = homedir()): FileReference {
-	const location = reference.match(/^(.*?):(\d+)(?::(\d+))?$/);
-	const rawPath = location?.[1] ?? reference;
+	const withoutFragment = reference.split("#", 1)[0]!;
+	const location = withoutFragment.match(/^(.*?):(\d+)(?::(\d+))?$/);
+	const rawPath = location?.[1] ?? withoutFragment;
 	const path = rawPath.startsWith("~/")
 		? resolve(home, rawPath.slice(2))
 		: isAbsolute(rawPath)

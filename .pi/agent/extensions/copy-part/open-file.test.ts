@@ -18,6 +18,15 @@ test("resolves absolute, home-relative, and project-relative file references", (
 	});
 });
 
+test("opens the underlying file without its HTML fragment", () => {
+	assert.deepEqual(resolveFileReference("/tmp/index.html#quoted-stay", "/project"), {
+		path: "/tmp/index.html",
+	});
+	assert.deepEqual(resolveFileReference("./preview/index.html#section:12", "/project"), {
+		path: "/project/preview/index.html",
+	});
+});
+
 test("builds a safely quoted Neovim command with an optional cursor position", () => {
 	assert.equal(buildNvimCommand({ path: "/project/a file's.rb" }), "nvim -- '/project/a file'\\''s.rb'");
 	assert.equal(

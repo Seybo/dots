@@ -60,6 +60,27 @@ test("ignores malformed, remote, and fenced file URLs", () => {
 	assert.deepEqual(extractFilePaths(markdown), []);
 });
 
+test("preserves HTML section destinations and duplicates from Markdown tables", () => {
+	const page = "/project/agents_tmp/preview/index.html";
+	const destinations = [page, `${page}#quoted-stay`, `${page}#quoted-stay`, `${page}#rejected-dates`, `${page}#direct-popup`];
+	const markdown = [
+		`See [before/after](${page}).`,
+		"| Example | Description |",
+		"|---|---|",
+		...destinations.slice(1).map((destination) => `| [Example](${destination}) | Details |`),
+	].join("\n");
+
+	assert.deepEqual(extractFilePaths(markdown), destinations);
+});
+
+test("preserves fragments on relative paths and converted file URLs", () => {
+	assert.deepEqual(
+		extractFilePaths("[Relative](./preview/index.html#desktop) and [Local](file:///tmp/Preview%20Report.html#mobile)"),
+		["./preview/index.html#desktop", "/tmp/Preview Report.html#mobile"],
+	);
+	assert.deepEqual(extractFilePaths("[Anchor](#desktop) and [Command](/reload#desktop)"), []);
+});
+
 test("preserves repeated path occurrences", () => {
 	const markdown = "src/app/main.ts then [the same file](src/app/main.ts)";
 
