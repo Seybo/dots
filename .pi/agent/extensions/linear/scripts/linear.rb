@@ -48,7 +48,6 @@ module LinearCli
              when 'convert-draft'
                project = argument(argv, 'project')
                path = argument(argv, 'task.md path')
-               type = argument(argv, 'issue type')
                parent = nil
                OptionParser.new do |parser|
                  parser.on('--parent ISSUE') do |value|
@@ -57,6 +56,7 @@ module LinearCli
                    parent = value
                  end
                end.parse!(argv)
+               type = argv.shift
                assignee_id = argv.shift
                raise Linear::Error, 'Unexpected conversion arguments' unless argv.empty?
 
@@ -68,7 +68,8 @@ module LinearCli
                      'get-comment UUID | comment-issue ID comment.md | ' \
                      'discover PROJECT | create-issue PROJECT JSON | ' \
                      'update-issue ID [task.md] | import-issue PROJECT ID | ' \
-                     'convert-draft PROJECT task.md TYPE [ASSIGNEE_UUID] [--parent ISSUE]'
+                     'convert-draft PROJECT task.md [TYPE [ASSIGNEE_UUID] [--parent ISSUE]] ' \
+                     '(omit creation arguments for a draft with Existing issue:)'
              end
     puts JSON.pretty_generate(result)
     result

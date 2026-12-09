@@ -37,6 +37,7 @@ Examples:
 /draftit the above plan
 /draftit add CSV export for the current report
 /draftit shaka_gtm the above plan
+/draftit shaka_hc HC-586
 /draftit my_finance
 /draftit --feature_id user-login shaka_gtm add password reset
 ```
@@ -114,6 +115,7 @@ copying another slash command.
    - for references such as `the above plan`, use the relevant conversation content
    - for literal text, use that text
    - for commits, PRs, review comments, or external threads, inspect the source and rewrite it as self-contained context
+   - for a registered Linear project, preserve the existing issue when the user gives its ID or URL as the task to refine, or when the immediate discussion clearly identifies it as that task. Read it through `../linear-issues/SKILL.md` and use its verified identifier. A reference, related issue, or parent is not a target. If the target is ambiguous, clarify before creating a draft that could later create a duplicate. Do not ask the user to repeat an issue they already identified.
    - write a natural, sentence-case task title that states the action and user-visible outcome; preserve acronyms and proper names such as BLV and Linear
    - try to make the title concise, but preserve clarity: remove filler, not words or details needed to understand the change; do not impose a word limit
    - include scope or quantities when they distinguish the task, for example `Increase the first web BLV batch from 5 to 10 candidates`
@@ -130,7 +132,7 @@ copying another slash command.
    - preserve explicitly deferred questions in a final `# Deferred decisions` section using the complete Question / Why this is open / Recommendation format; omit the section when there are no deferred decisions
 
 5. **Use the task structure:**
-   - every draft is provider-neutral:
+   - use the standard draft structure:
      ```md
      # Story details
 
@@ -141,6 +143,7 @@ copying another slash command.
 
      {draft content}
      ```
+   - for a draft refining an existing Linear issue, insert exactly one `Existing issue: HC-123` line after the blank `PR:` field. Omit the field for a new task. Taskit reads this field from the draft; do not pass the issue again at handoff.
    - Draftit never writes `Epic:`; Taskit collects Shortcut epic state during conversion when needed
    - when an explicit feature ID or authorized handoff supplied Feature membership, prepend the exact Feature reference and one blank line:
      ```md
@@ -193,7 +196,7 @@ copying another slash command.
 
 ## Important Notes
 
-- Drafts are provider-neutral; Taskit owns Shortcut epic collection and conversion.
+- Draftit never writes to a tracker. Taskit owns Shortcut epic collection and task conversion.
 - Draftit writes the human-facing title first, then derives the slug from it. Taskit preserves `Name:` when creating the remote issue; slug formatting must never lower-case or shorten the title.
 - Do not register projects automatically.
 - Do not add extra files.

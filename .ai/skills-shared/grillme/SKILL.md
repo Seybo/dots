@@ -15,6 +15,8 @@ Draftit's active standalone continuation offer is equivalent to this explicit
 invocation. An exact bare `grillme` reply to Featureit's active continuation
 offer uses Featureit's preserved Feature file as the authoritative source.
 
+For a draft with `Existing issue:` in `# Story details`, preserve that field unchanged when saving settled decisions. Hand the draft to Taskit as usual; do not ask for the issue again or publish it from Grillme.
+
 ## Completion and continuation
 
 After grilling completes successfully and the final summary is ready:

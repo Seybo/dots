@@ -26,7 +26,7 @@ module Linear
       handoff(issue, folder)
     end
 
-    def convert(project, path, type, assignee_id: nil, parent: nil)
+    def convert(project, path, type = nil, assignee_id: nil, parent: nil)
       config = @registry.config(project)
       root = existing_root(project)
       path = source_path(root, path)
@@ -39,13 +39,23 @@ module Linear
       text = File.read(path)
       params = Markdown.parse(text)
       raise Error, 'Draft requires Name: in # Story details' unless params['title']
-      raise Error, "type must be #{Client::TYPES.join(', ')}" unless Client::TYPES.include?(type)
 
+      identifier = Markdown.existing_issue(text)
       slug(params.fetch('title'))
-      params['type'] = type
-      params['assignee_id'] = assignee_id if assignee_id
-      params['parent'] = parent if parent
-      issue = @client.create_issue(params, @client.discover(config))
+      if identifier
+        if type || assignee_id || parent
+          raise Error, 'Existing issue conversion does not accept type, assignee or parent'
+        end
+
+        issue = prepare_existing_issue(config, root, identifier, params)
+      else
+        raise Error, "type must be #{Client::TYPES.join(', ')}" unless Client::TYPES.include?(type)
+
+        params['type'] = type
+        params['assignee_id'] = assignee_id if assignee_id
+        params['parent'] = parent if parent
+        issue = @client.create_issue(params, @client.discover(config))
+      end
       # Persist identity first: a collision or interrupted rename must not cause another remote creation.
       save_identity(folder, metadata, issue)
       ensure_no_task(root, issue.fetch('identifier'))
@@ -59,7 +69,8 @@ module Linear
     rescue Error, SystemCallError => error
       raise unless issue
 
-      raise Error, "Created #{issue.fetch('identifier')} #{issue.fetch('url')}, but local preparation failed: " \
+      action = identifier ? 'Verified' : 'Created'
+      raise Error, "#{action} #{issue.fetch('identifier')} #{issue.fetch('url')}, but local preparation failed: " \
                    "#{error.message}. Do not recreate this issue."
     end
 
@@ -85,9 +96,35 @@ module Linear
 
     private
 
+    def prepare_existing_issue(config, root, identifier, params)
+      issue = @client.get_issue(identifier)
+      verify_team(issue, @client.discover(config))
+      raise Error, 'Returned issue identifier does not match the draft' unless issue.fetch('identifier') == identifier
+
+      ensure_no_task(root, identifier)
+      return issue if matches_draft?(issue, params)
+
+      @client.update_issue(issue.fetch('id'), params)
+      saved = @client.get_issue(identifier)
+      return saved if saved.fetch('id') == issue.fetch('id') && matches_draft?(saved, params)
+
+      raise Error, "Linear accepted the update to #{identifier}, but read-back did not match the draft. " \
+                   'Read the issue again before retrying; the draft was left in place.'
+    end
+
+    def matches_draft?(issue, params)
+      return false unless issue.fetch('title') == params.fetch('title')
+
+      Markdown.normalize_description(issue['description']) == Markdown.normalize_description(params['description'])
+    end
+
     def add_issue_link(text, url)
       lines = text.lines
       section_index = lines.index { |line| line.chomp == '# Story details' }
+      end_index = ((section_index + 1)...lines.length).find { |index| lines[index].start_with?('# ') } || lines.length
+      details = lines[section_index...end_index]
+      details.reject! { |line| line.start_with?('Existing issue:') }
+      lines[section_index...end_index] = details
       name_index = ((section_index + 1)...lines.length).find { |index| lines[index].start_with?('Name:') }
       lines[name_index] = "#{lines[name_index].chomp}\nLinear: #{url}\n"
       lines.join

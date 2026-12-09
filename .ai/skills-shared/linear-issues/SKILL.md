@@ -155,10 +155,14 @@ and Feature gates. Its preparation CLI is:
 ```bash
 ruby "$STOW_DIR/.pi/agent/extensions/linear/scripts/linear.rb" import-issue shaka_hc HC-123
 ruby "$STOW_DIR/.pi/agent/extensions/linear/scripts/linear.rb" convert-draft shaka_hc /absolute/task-root/draft01/task.md Feature
+# For a draft whose Story details identifies the target with `Existing issue: HC-123`:
+ruby "$STOW_DIR/.pi/agent/extensions/linear/scripts/linear.rb" convert-draft shaka_hc /absolute/task-root/draft01/task.md
 ruby "$STOW_DIR/.pi/agent/extensions/linear/scripts/linear.rb" convert-draft shaka_hc /absolute/task-root/draft01/task.md Feature --parent HC-503
 ```
 
-Conversion accepts an optional positional requester UUID and an optional
+Converting a draft with `Existing issue:` updates only the target's title and description, verifies the result, then turns the draft into that issue's local task. Do not pass a type, requester UUID, or parent for this route. It replaces `Existing issue:` with the normal `Linear:` link after verification.
+
+New-issue conversion accepts an optional positional requester UUID and an optional
 `--parent <identifier-or-url>` flag. Draftit stays provider-neutral; parent selection
 belongs to this explicit Taskit invocation, not draft metadata. The child remains
 Shaka's work item. This flow does not reparent already-created issues.

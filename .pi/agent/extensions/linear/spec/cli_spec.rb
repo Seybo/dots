@@ -110,6 +110,17 @@ RSpec.describe LinearCli do
     end.to output(/HC-504/).to_stdout
   end
 
+  it 'routes a draft without creation arguments through conversion' do
+    task = instance_double(Linear::Task)
+    allow(Linear::Task).to receive(:new).with(client: client, registry: registry).and_return(task)
+    allow(task).to receive(:convert).with('hc', '/draft/task.md', nil,
+                                          assignee_id: nil, parent: nil).and_return('identifier' => 'HC-123')
+
+    expect do
+      described_class.run(%w[convert-draft hc /draft/task.md], client: client, registry: registry)
+    end.to output(/HC-123/).to_stdout
+  end
+
   it 'rejects missing, repeated or unsupported conversion options before creation' do
     [%w[--parent], %w[--parent HC-503 --parent HC-502], %w[--unknown HC-503]].each do |options|
       expect do

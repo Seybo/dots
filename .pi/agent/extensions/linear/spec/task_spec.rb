@@ -56,6 +56,74 @@ RSpec.describe Linear::Task do
     expect(JSON.parse(File.read(File.join(File.dirname(path), 'config.json'))).keys).to eq(['linear'])
   end
 
+  context 'with a draft for an existing issue' do
+    before do
+      File.write(source, "# Story details\n\nName: Fix checkout\nPR:\nExisting issue: HC-123\n\n" \
+                         "# Context\n\n- [Design](https://example.com/design)\n")
+      allow(client).to receive(:update_issue).and_return(issue)
+    end
+
+    it 'updates and verifies the issue before consuming the draft and storing its identity' do
+      saved = issue.merge('description' => "# Context\n\n* [Design](<https://example.com/design>)",
+                          'branchName' => 'provider/updated')
+      allow(client).to receive(:get_issue).with('HC-123').and_return(issue, saved)
+
+      result = task.convert('hc', source)
+
+      expect(client).to have_received(:update_issue).once.with(
+        'issue-uuid', 'title' => 'Fix checkout', 'description' => "# Context\n\n- [Design](https://example.com/design)\n"
+      )
+      expect(client).not_to have_received(:create_issue)
+      expect(result).to include('identifier' => 'HC-123', 'branchName' => 'provider/updated')
+      expect(File.exist?(source)).to be(false)
+      path = result.fetch('task_path')
+      expect(File.read(path)).to eq("# Story details\n\nName: Fix checkout\nLinear: #{issue.fetch('url')}\nPR:\n\n" \
+                                    "# Context\n\n- [Design](https://example.com/design)\n")
+      config = JSON.parse(File.read(File.join(File.dirname(path), 'config.json')))
+      expect(config.fetch('linear')).to include('id' => 'issue-uuid')
+    end
+
+    it 'converts without writing to Linear if the published issue already matches' do
+      issue['description'] = "# Context\n\n- [Design](https://example.com/design)"
+
+      expect(task.convert('hc', source)).to include('identifier' => 'HC-123')
+      expect(client).not_to have_received(:update_issue)
+      expect(client).not_to have_received(:create_issue)
+    end
+
+    it 'keeps the draft intact on a mismatched read-back' do
+      original = File.read(source)
+
+      expect { task.convert('hc', source) }.to raise_error(Linear::Error, /read-back did not match/)
+      expect(File.read(source)).to eq(original)
+      expect(File.exist?(File.join(File.dirname(source), 'config.json'))).to be(false)
+      expect(client).to have_received(:update_issue).once
+      expect(client).not_to have_received(:create_issue)
+    end
+
+    it 'does not update an issue that already has a local task' do
+      FileUtils.mkdir_p(File.join(@task_root, 'HC-123-other-title'))
+
+      expect { task.convert('hc', source) }.to raise_error(Linear::Error, /already exists/)
+      expect(client).not_to have_received(:update_issue)
+      expect(client).not_to have_received(:create_issue)
+    end
+
+    it 'rejects creation arguments rather than falling back to a new issue' do
+      expect { task.convert('hc', source, 'Bug') }.to raise_error(Linear::Error, /does not accept/)
+      expect(client).not_to have_received(:update_issue)
+      expect(client).not_to have_received(:create_issue)
+    end
+
+    it 'rejects an invalid target rather than falling back to a new issue' do
+      File.write(source, File.read(source).sub('Existing issue: HC-123', 'Existing issue: 123'))
+
+      expect { task.convert('hc', source, 'Bug') }.to raise_error(Linear::Error, /full Linear issue identifier/)
+      expect(client).not_to have_received(:update_issue)
+      expect(client).not_to have_received(:create_issue)
+    end
+  end
+
   it 'passes an explicit parent through conversion and returns the relationship' do
     issue['parent'] = { 'id' => 'parent-uuid', 'identifier' => 'HC-503', 'url' => 'https://linear.app/x/issue/HC-503' }
     result = task.convert('hc', source, 'Feature', parent: 'HC-503')

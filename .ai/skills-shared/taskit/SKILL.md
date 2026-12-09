@@ -186,14 +186,15 @@ Do not infer an issue from a branch or treat a numeric selector as a Linear issu
    following the existing task-root initialization rule. This is task storage,
    not branch setup in the code checkout. For a draft/path, validate the source
    `task.md` is directly under the task root and run the Deferred decision gate
-   above before any mutation. Preserve its approval semantics. Resolve optional
+   above before any mutation. Preserve its approval semantics. Read `Existing issue:` in `# Story details`; never infer a target from References. A draft with that field updates the named issue rather than creating one. Reject `--parent` for these drafts. Resolve optional
    Feature metadata through the existing env-only Feature contract before mutation;
    never publish the Feature reference to Linear.
 3. Read `../linear-issues/SKILL.md`. Use the single CLI at
    `$STOW_DIR/.pi/agent/extensions/linear/scripts/linear.rb`:
    - existing identifier/URL: `import-issue <project> <identifier-or-url>`
-   - draft/path: `convert-draft <project> <absolute-task.md> <type> [requester-uuid] [--parent <identifier-or-url>]`
-   Use `Name:` from Story details. Infer Bug/Feature/Improvement/Chore from clear
+   - draft/path without `Existing issue:`: `convert-draft <project> <absolute-task.md> <type> [requester-uuid] [--parent <identifier-or-url>]`
+   - draft/path with `Existing issue:`: `convert-draft <project> <absolute-task.md>`. Use the stored target and do not ask for its ID or a creation type. The Taskit invocation authorizes publishing the reviewed title and description to that issue. Before replacing its content, save and verify a read-only copy of the issue outside the draft and task destination. The CLI verifies the saved issue before renaming the draft. Keep the issue's status, assignment, labels, and parent unchanged.
+   For new issues, use `Name:` from Story details. Infer Bug/Feature/Improvement/Chore from clear
    task intent; otherwise ask one focused question. Use a known requester UUID
    when available; otherwise the CLI assigns to the authenticated viewer.
    The registry supplies verified workspace/team/status and optional Project.
@@ -202,8 +203,8 @@ Do not infer an issue from a branch or treat a numeric selector as a Linear issu
    sends its UUID as `parentId` in the same create mutation and verifies the
    returned parent UUID. Parent and child may belong to different accessible
    teams; parent selection does not change the child's configured destination.
-4. Stop on failure. Do not rename after failed or uncertain creation or blindly
-   retry writes. After confirmed creation and a local failure, use the reported
+4. Stop on failure. Do not rename after a failed or unverified remote write or blindly
+   retry writes. After a confirmed write and a local failure, use the reported
    existing identity and saved metadata; never create another issue. Do not run
    any of the Shortcut branch setup or Workit continuation steps.
 5. On success report `identifier - title`, URL, exact provider `branchName`, and
@@ -213,7 +214,7 @@ Do not infer an issue from a branch or treat a numeric selector as a Linear issu
    retained under `config.json`'s `linear` section. Both import and conversion
    record `Linear: <issue-url>` immediately after `Name:` in `task.md`'s first
    `# Story details` section. Conversion saves identity before adding the link
-   and preserves all other authored content. For a featured conversion,
+   and removes the draft-only `Existing issue:` field when present. It preserves all other authored content. For a featured conversion,
    replace the validated Feature inventory link after successful rename and
    verify both files agree, following the existing Feature contract.
 6. End any earlier automatic-handoff authorization and offer only:
