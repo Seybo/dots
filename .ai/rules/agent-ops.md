@@ -39,10 +39,8 @@ Language- and project-neutral rules for all agents unless a project's local inst
 
 ## Git safety
 
-- Never mutate git history, branches, tags, stashes, remotes, or commit state without explicit user approval for that exact action. This includes `commit`, `commit --amend`, `reset`, `rebase`, `merge`, `cherry-pick`, `revert`, `switch`/`checkout` that changes branches, branch create/delete/rename, tag create/delete, stash create/apply/pop/drop, force-push, and remote changes.
-- Reading git state is allowed: `status`, `diff`, `log`, `show`, `branch --show-current`, and similar read-only commands.
-- Staging files (`git add`) is also a git state mutation. Ask first unless the user explicitly asked to commit or prepare a commit.
-- If approval is ambiguous, stop and ask.
+- Require explicit user approval before merging (locally or through a pull request) or taking a destructive Git action. Examples include discarding uncommitted changes, rewriting existing commits, force-pushing, and deleting branches, tags, or stashes.
+- Non-destructive Git actions, including staging, creating new commits, and pushing to a feature branch without force, do not need separate approval when they are part of authorized work.
 
 ### Commit subjects
 
