@@ -15,23 +15,7 @@ theme_ssh() {
 alias tksv='tmux kill-server'
 alias tkss='tmux kill-session -t'
 mux() {
-  local workspace_launcher="$HOME/.dots/no_stow/bin/tmux/start-workspace"
-  local target="${1:-}"
-
-  if [[ $# -eq 1 ]] && [[ -x "$workspace_launcher" ]] && "$workspace_launcher" --check "$target"; then
-    if ! tmux has-session -t "$target" 2>/dev/null; then
-      "$workspace_launcher" "$target" || return
-    fi
-
-    if [[ -n "${TMUX:-}" ]]; then
-      tmux switch-client -t "$target"
-    else
-      tmux attach-session -t "$target"
-    fi
-    return
-  fi
-
-  command tmuxinator "$@"
+  "$HOME/.dots/no_stow/bin/tmux/switch-session" mux "$@"
 }
 
 alias gca='git commit -n --amend'

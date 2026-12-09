@@ -77,7 +77,7 @@ Use the task text as the requirements source of truth. Also use explicit operato
 
 Resolve `<project>` and the story ID (explicit or inferred) using the shared rules in
 [`~/.ai/skills-shared/components/task-resolution.md`](../components/task-resolution.md).
-`<project>` must be registered in `~/.ai/skills-shared/components/projects.yml`.
+`<project>` must be registered in `$STOW_DIR/.ai/projects.yml`.
 
 Do not create project folders, task folders, or files.
 
@@ -99,7 +99,7 @@ Do not create project folders, task folders, or files.
 
 2. **Resolve and validate project:**
    - derive `<task-root>/` from the registered checkout using `../components/task-resolution.md`
-   - if the project is not registered, tell the user to add it to `~/.ai/skills-shared/components/projects.yml`
+   - if the project is not registered, tell the user to add it to `$STOW_DIR/.ai/projects.yml`
    - if its task root does not exist, report that no tasks have been created for the registered project
    - do not create folders automatically
 

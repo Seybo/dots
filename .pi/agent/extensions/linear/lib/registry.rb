@@ -5,8 +5,8 @@ require_relative 'client'
 
 module Linear
   class Registry
-    def initialize(path: File.expand_path('~/.ai/skills-shared/components/projects.yml'), env: ENV)
-      @projects = YAML.safe_load_file(path).fetch('projects')
+    def initialize(env: ENV)
+      @projects = YAML.safe_load_file(File.join(env.fetch('STOW_DIR'), '.ai/projects.yml')).fetch('projects')
       @env = env
     end
 

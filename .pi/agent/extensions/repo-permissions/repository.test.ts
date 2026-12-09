@@ -10,7 +10,7 @@ import {
 	writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, relative } from "node:path";
+import { dirname, join, relative } from "node:path";
 import test from "node:test";
 
 import { decideToolCall } from "./policy.ts";
@@ -72,9 +72,11 @@ test("registered ordinal workspaces discover their exact task repository", async
 	const codeRoot = join(devRoot, "projects", "foo");
 	const checkout = join(codeRoot, "1st");
 	const taskRoot = join(codeRoot, "_tasks");
-	const registryPath = join(base, "projects.yml");
+	const stowDir = join(base, "omadots");
+	const registryPath = join(stowDir, ".ai", "projects.yml");
 	mkdirSync(checkout, { recursive: true });
 	mkdirSync(taskRoot);
+	mkdirSync(dirname(registryPath), { recursive: true });
 
 	try {
 		execFileSync("git", ["init", "-q", checkout]);
@@ -87,9 +89,8 @@ test("registered ordinal workspaces discover their exact task repository", async
 		);
 
 		const discovered = await discoverTaskRepository(realpathSync(checkout), gitExec, {
-			registryPath,
 			devRoot,
-			stowDir: join(base, "dots"),
+			stowDir,
 		});
 
 		assert.equal(discovered.repository?.root, realpathSync(taskRoot));

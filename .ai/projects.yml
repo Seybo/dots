@@ -1,4 +1,4 @@
-# Workspace registry for task projects.
+# Squirrel workspace registry for task projects.
 #
 # `ordinal_workspaces` projects use numbered checkouts such as 1st/ and 28th/
 # below `code_root`. `direct` projects map one existing checkout directly.
@@ -8,26 +8,6 @@ projects:
     checkout_layout: direct
     checkout_path: $STOW_DIR
     is_infrastructure: true
-  misc_axel_be:
-    checkout_layout: ordinal_workspaces
-    code_root: projects/misc/axel_be
-    tmux_layout: misc_axel
-    task_provider: local
-  misc_axel_fe:
-    checkout_layout: ordinal_workspaces
-    code_root: projects/misc/axel_fe
-    tmux_layout: misc_axel
-    task_provider: local
-  misc_kaamp_be:
-    checkout_layout: ordinal_workspaces
-    code_root: projects/misc/kaamp_be
-    tmux_layout: misc_kaamp
-    task_provider: local
-  misc_kaamp_fe:
-    checkout_layout: ordinal_workspaces
-    code_root: projects/misc/kaamp_fe
-    tmux_layout: misc_kaamp
-    task_provider: local
   my_finance:
     checkout_layout: ordinal_workspaces
     code_root: projects/my/my_finance

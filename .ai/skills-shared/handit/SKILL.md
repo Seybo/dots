@@ -33,7 +33,7 @@ Usage: /handit pass [--allow-sensitive] | /handit receive
 
 ## Resolve the current draft or Task
 
-Read and follow `../components/task-resolution.md` and `../components/projects.yml`.
+Read and follow `../components/task-resolution.md` and `$STOW_DIR/.ai/projects.yml`.
 
 Require exactly one existing canonical draft or numbered Task folder directly under the registered `<task-root>/`.
 

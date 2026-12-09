@@ -1,5 +1,4 @@
 import { lstatSync, realpathSync } from "node:fs";
-import { homedir } from "node:os";
 import { basename, dirname, isAbsolute, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -44,8 +43,6 @@ export async function discoverTaskRepository(
 	exec: GitExec,
 	options: TaskRepositoryOptions = {},
 ): Promise<TaskRepositoryDiscovery> {
-	const registryPath =
-		options.registryPath ?? join(homedir(), ".ai", "skills-shared", "components", "projects.yml");
 	const resolverPath =
 		options.resolverPath ?? fileURLToPath(new URL("resolve_task_root.rb", import.meta.url));
 	const devRoot = options.devRoot ?? process.env.DEV_ROOT;
@@ -56,6 +53,7 @@ export async function discoverTaskRepository(
 		};
 	}
 
+	const registryPath = options.registryPath ?? join(stowDir, ".ai", "projects.yml");
 	let result: GitExecResult;
 	try {
 		result = await exec("ruby", [resolverPath, registryPath, primaryRoot, devRoot, stowDir], {

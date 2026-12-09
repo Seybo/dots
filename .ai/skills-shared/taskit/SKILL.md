@@ -81,7 +81,7 @@ workspace using the shared rules in
 [`~/.ai/skills-shared/components/task-resolution.md`](../components/task-resolution.md).
 Read that file whenever any of these must be inferred. In short:
 
-- `<project>` must be registered in `~/.ai/skills-shared/components/projects.yml`.
+- `<project>` must be registered in `$STOW_DIR/.ai/projects.yml`.
 - When the first token is not a registered task project, infer `<project>` from the current working directory and treat the whole input as the selector/task name.
 - Infer the Shortcut story ID from the current branch's `sc-<digits>` segment.
 - Preserve an optional `--base <full-base-branch-or-ref>` exactly for registered workspace branch creation; do not interpret it as part of the selector/task name.
@@ -256,7 +256,7 @@ All existing local and Shortcut routes below remain unchanged.
    - if there are two or more tokens after `/taskit`:
      - if the first token matches a registered task project, extract it as `<project>` and use all remaining text as the selector/task name
      - otherwise infer `<project>` from the current working directory and use the full argument string as the selector/task name
-   - read the selected project's `task_provider` from `~/.ai/skills-shared/components/projects.yml` before selecting a mode
+   - read the selected project's `task_provider` from `$STOW_DIR/.ai/projects.yml` before selecting a mode
    - decide the mode for the selector/task name in this order:
      - **Shortcut mode** if the project has `task_provider: shortcut` and the selector is a single token matching `^\d+$`
      - for a project with `task_provider: local`, never call Shortcut; use Manual mode for ordinary selectors and local task markdown
@@ -276,7 +276,7 @@ All existing local and Shortcut routes below remain unchanged.
 
 2. **Resolve and validate project:**
    - derive `<task-root>/` from the selected project's registered checkout using `task-resolution.md`
-   - if the project is not registered, tell the user to add it to `~/.ai/skills-shared/components/projects.yml`
+   - if the project is not registered, tell the user to add it to `$STOW_DIR/.ai/projects.yml`
    - if the registered task root does not exist, create it and initialize it as a Git repository before creating the task folder
    - if the task root exists without a `.git` file or directory, initialize it as a Git repository before creating the task folder
 

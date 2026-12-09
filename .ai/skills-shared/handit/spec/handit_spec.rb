@@ -101,8 +101,8 @@ class HanditSpec < Minitest::Test
   def test_task_roots_are_derived_from_registered_checkouts
     dev_root = File.join(@root, "dev")
     stow_dir = File.join(@root, "dots")
-    registry = File.join(@root, "projects.yml")
-    File.write(registry, <<~YAML)
+    FileUtils.mkdir_p(File.join(stow_dir, ".ai"))
+    File.write(File.join(stow_dir, ".ai/projects.yml"), <<~YAML)
       projects:
         env:
           checkout_layout: direct
@@ -117,7 +117,7 @@ class HanditSpec < Minitest::Test
         "env" => File.join(stow_dir, "_tasks"),
         "shaka_gtm" => File.join(dev_root, "projects", "shaka", "gtm", "_tasks")
       },
-      Handit.task_roots({ "DEV_ROOT" => dev_root, "STOW_DIR" => stow_dir }, projects_file: registry)
+      Handit.task_roots({ "DEV_ROOT" => dev_root, "STOW_DIR" => stow_dir })
     )
   end
 

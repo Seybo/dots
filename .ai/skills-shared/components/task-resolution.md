@@ -7,7 +7,7 @@ tooling.
 
 Runtime files:
 
-- registry: `~/.ai/skills-shared/components/projects.yml`
+- registry: `$STOW_DIR/.ai/projects.yml`
 - task root: `<registered-checkout-root>/_tasks/`
 - helper commands: `$DEV_ROOT/bin/skills/`
 
@@ -28,9 +28,9 @@ beneath `DEV_ROOT` so the registry remains portable.
 
 ## Project registry
 
-`projects.yml` is the source of truth. Project keys are friendly local names:
-they must start with a lowercase letter and may contain lowercase letters,
-digits, `_`, and `-`. The key is also the task-root directory name.
+`$STOW_DIR/.ai/projects.yml` registers only projects used on the current machine.
+There is no shared registry to merge or fall back to. Project keys must start
+with a lowercase letter and may contain lowercase letters, digits, `_`, and `-`.
 
 Every project has a `checkout_layout` and defaults to `task_provider: local`.
 

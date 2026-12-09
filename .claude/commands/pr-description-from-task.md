@@ -21,7 +21,7 @@ Examples:
 - `/pr-description-from-task 33419`
 - `/pr-description-from-task 33357`
 
-`task_id` must be a non-empty token. It is matched as the start of a task folder name under `$DEV_ROOT/projects/shaka/gtm/_tasks/` (the task root derived from the registered `shaka_gtm` project in `~/.ai/skills-shared/components/projects.yml`), the same prefix style used by `/workit`. When it is omitted, infer the Shortcut story ID from the current branch using the canonical `sc-<digits>` regex in `~/.ai/skills-shared/components/task-resolution.md` and use it as `<task_id>`.
+`task_id` must be a non-empty token. It is matched as the start of a task folder name under `$DEV_ROOT/projects/shaka/gtm/_tasks/` (the task root derived from the registered `shaka_gtm` project in `$STOW_DIR/.ai/projects.yml`), the same prefix style used by `/workit`. When it is omitted, infer the Shortcut story ID from the current branch using the canonical `sc-<digits>` regex in `~/.ai/skills-shared/components/task-resolution.md` and use it as `<task_id>`.
 
 ## Procedure
 

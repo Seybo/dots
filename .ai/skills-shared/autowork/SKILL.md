@@ -28,7 +28,7 @@ Usage: /autowork --status | /autowork --status [<project-or-session>] --task <ta
 
 Read and follow [`../components/task-resolution.md`](../components/task-resolution.md)
 and the registered project configuration in
-`~/.ai/skills-shared/components/projects.yml`.
+`$STOW_DIR/.ai/projects.yml`.
 
 Parse only these status forms after removing the command name:
 

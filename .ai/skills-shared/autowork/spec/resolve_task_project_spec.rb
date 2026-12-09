@@ -6,17 +6,16 @@ require_relative 'spec_helper'
 
 RSpec.describe ResolveTaskProject do
   let(:root_path) { Dir.mktmpdir('resolve-task-project-spec') }
-  let(:projects_file) { File.join(root_path, 'projects.yml') }
   let(:stow_dir) { File.join(root_path, 'dots') }
   let(:dev_root) { File.join(root_path, 'dev') }
 
   before do
-    stub_const('ResolveTaskProject::PROJECTS_FILE', projects_file)
     stub_const('ResolveTaskProject::DEV_ROOT', dev_root)
     stub_const('ResolveTaskProject::STOW_DIR', stow_dir)
     FileUtils.mkdir_p(File.join(stow_dir, '_tasks', '0001-env-task'))
     FileUtils.mkdir_p(File.join(dev_root, 'projects/shaka/trp/_tasks/0002-trp-task'))
-    File.write(projects_file, <<~YAML)
+    FileUtils.mkdir_p(File.join(stow_dir, '.ai'))
+    File.write(File.join(stow_dir, '.ai/projects.yml'), <<~YAML)
       version: 2
       projects:
         env:

@@ -5,7 +5,6 @@ require 'yaml'
 class ResolveTaskProject
   include ServiceObject
 
-  PROJECTS_FILE = File.expand_path('../../../components/projects.yml', __dir__)
   DEV_ROOT = ENV.fetch('DEV_ROOT')
   STOW_DIR = ENV.fetch('STOW_DIR')
 
@@ -21,7 +20,7 @@ class ResolveTaskProject
   private
 
   def projects
-    YAML.safe_load_file(PROJECTS_FILE).fetch('projects')
+    YAML.safe_load_file(File.join(STOW_DIR, '.ai/projects.yml')).fetch('projects')
   end
 
   def task_root(config)

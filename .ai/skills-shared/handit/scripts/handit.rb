@@ -198,9 +198,10 @@ module Handit
     end
   end
 
-  def self.task_roots(env, projects_file: File.expand_path("~/.ai/skills-shared/components/projects.yml"))
+  def self.task_roots(env)
+    stow_dir = File.expand_path(env.fetch("STOW_DIR"))
+    projects_file = File.join(stow_dir, ".ai/projects.yml")
     dev_root = File.expand_path(env.fetch("DEV_ROOT"))
-    stow_dir = File.expand_path(env.fetch("STOW_DIR", "~/.dots"))
     data = YAML.safe_load(File.read(projects_file), permitted_classes: [], aliases: false)
 
     data.fetch("projects").to_h do |project, config|

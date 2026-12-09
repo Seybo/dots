@@ -114,7 +114,7 @@ and select the matching ordinal workspace. Applied to `/workit`:
      number selects the matching ordinal workspace (`shaka_trp28` → `28th`)
    - derive `<task-root>/` from the normalized project's registered checkout using `task-resolution.md`
    - never treat a session alias as a task-root name; session aliases only select workspaces
-   - if the project is not registered, tell the user to add it to `~/.ai/skills-shared/components/projects.yml`
+   - if the project is not registered, tell the user to add it to `$STOW_DIR/.ai/projects.yml`
    - if its task root does not exist, report that no tasks have been created for the registered project
    - do not create project folders automatically
    - resolve the code working directory from the shared project registry; this is the only

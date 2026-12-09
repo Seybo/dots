@@ -4,12 +4,9 @@
 require 'yaml'
 
 DEV_ROOT = File.expand_path(ENV.fetch('DEV_ROOT'))
-DOTS_DIR = ENV.fetch('STOW_DIR', File.expand_path('~/.dots'))
-REPO_REGISTRY_PATH = File.join(DOTS_DIR, '.ai', 'skills-shared', 'components', 'projects.yml')
-RUNTIME_REGISTRY_PATH = File.expand_path('~/.ai/skills-shared/components/projects.yml')
-REGISTRY_PATH = File.file?(REPO_REGISTRY_PATH) ? REPO_REGISTRY_PATH : RUNTIME_REGISTRY_PATH
-BOOTSTRAP_LAYOUT_DIR = File.join(DOTS_DIR, 'no_stow', 'bin', 'tmux', 'layouts')
-TMUXINATOR_CONFIG_DIR = File.expand_path(ENV.fetch('TMUXINATOR_CONFIG', '~/.config/tmuxinator'))
+STOW_DIR = File.expand_path(ENV.fetch('STOW_DIR'))
+REGISTRY_PATH = File.join(STOW_DIR, '.ai/projects.yml')
+TMUXINATOR_CONFIG_DIR = File.join(STOW_DIR, '.config/tmuxinator')
 
 class WorkspaceError < StandardError; end
 
@@ -44,30 +41,16 @@ rescue Errno::ENOENT, Psych::Exception => e
   raise WorkspaceError, "invalid project registry #{REGISTRY_PATH}: #{e.message}"
 end
 
-def layout_path(layout_name)
-  File.join(TMUXINATOR_CONFIG_DIR, "#{layout_name}.yml")
-end
-
-def layout_reference(layout_name)
-  return [TMUXINATOR_CONFIG_DIR, layout_name] if File.file?(layout_path(layout_name))
-
-  bootstrap_path = File.join(BOOTSTRAP_LAYOUT_DIR, 'default.yml')
-  return [BOOTSTRAP_LAYOUT_DIR, 'default'] if File.file?(bootstrap_path)
-
-  raise WorkspaceError, "tmuxinator layout does not exist: #{layout_path(layout_name)}"
-end
-
 def start_layout(session, layout_name, code_dir, task_root)
-  config_dir, config_name = layout_reference(layout_name)
   settings = [
     "workspace_root=#{code_dir}",
     "task_root=#{task_root}"
   ]
-  command = ['tmuxinator', 'start', '--skip-attach', '--name', session, config_name, *settings]
-  environment = { 'TMUXINATOR_CONFIG' => config_dir }
+  command = ['tmuxinator', 'start', '--skip-attach', '--name', session, layout_name, *settings]
+  environment = { 'TMUXINATOR_CONFIG' => TMUXINATOR_CONFIG_DIR }
   return if system(environment, *command)
 
-  raise WorkspaceError, "tmuxinator command failed for #{config_name.inspect}"
+  raise WorkspaceError, "tmuxinator command failed for #{layout_name.inspect}"
 end
 
 def main
@@ -92,7 +75,8 @@ def main
   project, workspace = project_workspace_pair
   config = projects.fetch(project)
   layout_name = config.fetch('tmux_layout')
-  layout_reference(layout_name)
+  layout_path = File.join(TMUXINATOR_CONFIG_DIR, "#{layout_name}.yml")
+  raise WorkspaceError, "tmuxinator layout does not exist: #{layout_path}" unless File.file?(layout_path)
 
   code_root = File.expand_path(config.fetch('code_root'), DEV_ROOT)
   code_dir = File.join(code_root, workspace)

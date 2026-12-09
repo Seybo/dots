@@ -71,7 +71,7 @@ acceptance, participant messages, or machine-control lines such as
 
 Read and follow `~/.ai/skills-shared/components/task-resolution.md` and the
 registered project configuration in
-`~/.ai/skills-shared/components/projects.yml`. The skill owns all project,
+`$STOW_DIR/.ai/projects.yml`. The skill owns all project,
 workspace, Task-folder, and protected-branch resolution. Do not invoke or port
 legacy Autowork's Ruby `ProjectRegistry` or `TaskResolver`.
 

@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+export TMUXINATOR_CONFIG="${STOW_DIR:?STOW_DIR is required}/.config/tmuxinator"
+
 usage() {
   cat <<'EOF'
 Usage:
@@ -29,27 +31,28 @@ switch_or_attach() {
   exec tmux attach-session -t "$session"
 }
 
-start_project() {
-  local project="$1"
-
-  exec tmuxinator start "$project"
-}
-
 switch_to() {
   local target="$1"
-  local workspace_launcher="${STOW_DIR:-$HOME/.dots}/no_stow/bin/tmux/start-workspace"
+  local mode="$2"
+  local workspace_launcher="$HOME/.dots/no_stow/bin/tmux/start-workspace"
 
-  if session_exists "$target"; then
+  if [[ "$mode" == to ]] && session_exists "$target"; then
     switch_or_attach "$target"
   fi
 
   if [[ -x "$workspace_launcher" ]] && "$workspace_launcher" --check "$target"; then
-    "$workspace_launcher" "$target"
+    if ! session_exists "$target"; then
+      "$workspace_launcher" "$target"
+    fi
     switch_or_attach "$target"
   fi
 
+  if [[ "$mode" == mux ]]; then
+    exec tmuxinator "$target"
+  fi
+
   if project_exists "$target"; then
-    start_project "$target"
+    exec tmuxinator start "$target"
   fi
 
   echo "No tmux session, workspace, or tmuxinator project found: $target" >&2
@@ -73,7 +76,14 @@ case "$cmd" in
       usage
       exit 1
     fi
-    switch_to "$target"
+    switch_to "$target" to
+    ;;
+  mux)
+    shift
+    if [[ $# -eq 1 && -n "$1" ]]; then
+      switch_to "$1" mux
+    fi
+    exec tmuxinator "$@"
     ;;
   last)
     switch_last

@@ -55,13 +55,13 @@ misc  -> project key misc_<name>,  code root $DEV_ROOT/projects/misc/<name>/
 It initializes the `1st` workspace as a Git repository, registers an `ordinal_workspaces` project in:
 
 ```text
-~/.ai/skills-shared/components/projects.yml
+$STOW_DIR/.ai/projects.yml
 ```
 
 and adds the workspace repo root to:
 
 ```text
-~/.dots/refs/dev-env/active-projects.md
+$STOW_DIR/refs/dev-env/active-projects.md
 ```
 
 Additional workspaces use positive ordinals such as `2nd`, `7th`, and `28th`.
@@ -99,14 +99,7 @@ Tmux sessions use `<project-key><number>`.
      $DEV_ROOT/projects/shaka/<name>/1st/  # group shaka
      $DEV_ROOT/projects/misc/<name>/1st/   # group misc
      ```
-   - project registry:
-     ```text
-     ~/.ai/skills-shared/components/projects.yml
-     ```
-   - active-project registry:
-     ```text
-     ~/.dots/refs/dev-env/active-projects.md
-     ```
+   - require the active machine's `STOW_DIR`. Read and write its `.ai/projects.yml`, `.config/tmuxinator/`, and `refs/dev-env/active-projects.md`; never write into Oma's pull-only `~/.dots`
 
 4. **Validate base directories:**
    - require the selected group’s code parent to exist
@@ -135,8 +128,8 @@ Tmux sessions use `<project-key><number>`.
    - if either Git initialization fails, report the error and leave created directories in place
 
 7. **Create and register the project layout:**
-   - require `~/.config/tmuxinator/default.yml`
-   - create `~/.config/tmuxinator/<project>.yml` by copying that default layout
+   - use the shared template at `~/.dots/no_stow/bin/tmux/layouts/default.yml`
+   - create `$STOW_DIR/.config/tmuxinator/<project>.yml` by copying that template
    - change only its `name` to `<project>`
    - add or verify this registry entry without overwriting an existing entry:
      ```yaml
@@ -149,7 +142,7 @@ Tmux sessions use `<project-key><number>`.
    - do not create per-workspace configuration files; all ordinals reuse the project layout
 
 8. **Register the active workspace:**
-   - require `~/.dots/refs/dev-env/active-projects.md`
+   - require `$STOW_DIR/refs/dev-env/active-projects.md`
    - verify `<code-root>/1st/` is a Git repo root before registering it
    - compare entries after expanding `$DEV_ROOT`
    - add `$DEV_ROOT/projects/<group>/<name>/1st` under `## Projects` when absent

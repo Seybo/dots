@@ -118,7 +118,7 @@ module Addressit
   Context = Struct.new(:project, :task_id, :task_folder, :repo_root, :branch, :pr_repo, :pr_number, keyword_init: true)
 
   class TaskResolver
-    def initialize(cwd: Dir.pwd, shell: Autowork::Shell, projects_file: Autowork::PROJECTS_FILE)
+    def initialize(cwd: Dir.pwd, shell: Autowork::Shell, projects_file: File.join(DOTS_REPO, '.ai/projects.yml'))
       @cwd = File.expand_path(cwd)
       @shell = shell
       @registry = Autowork::ProjectRegistry.new(projects_file)

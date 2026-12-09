@@ -46,7 +46,7 @@ Never rewrite `SKILL.md` during update mode unless the user explicitly asks to c
 Source of truth:
 
 ```text
-~/.dots/refs/dev-env/active-projects.md
+$STOW_DIR/refs/dev-env/active-projects.md
 ```
 
 When the user explicitly invokes Navigator to list, explain, add, or remove active projects, read and update only this file.

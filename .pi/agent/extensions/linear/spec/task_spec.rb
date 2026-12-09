@@ -23,13 +23,13 @@ RSpec.describe Linear::Task do
     @task_root = File.join(@root, '_tasks')
     FileUtils.mkdir_p(File.dirname(source))
     File.write(source, "# Story details\n\nName: Fix checkout\n\n# Context\n\nBody\n")
-    registry_path = File.join(@root, 'projects.yml')
-    File.write(registry_path, { 'projects' => {
+    FileUtils.mkdir_p(File.join(@root, '.ai'))
+    File.write(File.join(@root, '.ai/projects.yml'), { 'projects' => {
       'hc' => { 'checkout_layout' => 'direct', 'checkout_path' => @root, 'task_provider' => 'linear',
                 'linear' => { 'workspace' => 'shakacode', 'team' => 'HC', 'status' => 'Ready for Development' } },
       'local' => { 'checkout_layout' => 'direct', 'checkout_path' => @root, 'task_provider' => 'local' }
     } }.to_yaml)
-    @registry = Linear::Registry.new(path: registry_path)
+    @registry = Linear::Registry.new(env: { 'STOW_DIR' => @root })
     allow(client).to receive(:discover).and_return(destination)
     allow(client).to receive(:create_issue).and_return(issue)
     allow(client).to receive(:get_issue).and_return(issue)

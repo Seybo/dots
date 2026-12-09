@@ -101,7 +101,7 @@ copying another slash command.
    - do not inspect Pi session logs, prompt templates, other task directories, Git history, older conversation, or persisted state to infer missing routing context
 
 2. **Resolve the project and optional Feature:**
-   - read the project from `~/.ai/skills-shared/components/projects.yml`; if it is not registered, stop and tell the user to add it to the registry
+   - read the project from `$STOW_DIR/.ai/projects.yml`; if it is not registered, stop and tell the user to add it to the registry
    - derive `<task-root>/` from the selected project's registry entry using `../components/task-resolution.md`; use its `checkout_path` for direct projects or `code_root` for ordinal-workspace projects; draft creation requires no workspace selection
    - if its task root does not exist, create it and initialize it as a Git repository
    - if the task root exists without a `.git` file or directory, initialize it as a Git repository

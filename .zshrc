@@ -76,6 +76,7 @@ bindkey '^Z' fancy-ctrl-z
 export MACHINE_NAME="squirrel"
 export DEV_ROOT="/Volumes/dev"
 export STOW_DIR="$HOME/.dots"
+export TMUXINATOR_CONFIG="$STOW_DIR/.config/tmuxinator"
 export AUTOWORK_DB_PATH="$STOW_DIR/refs/dev-env/autowork/autowork.db"
 export AUTOWORK_RESULT_DIR="$HOME/.local/state/autowork/results"
 export PATH="$STOW_DIR/bin:$PATH"
