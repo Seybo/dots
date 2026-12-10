@@ -10,6 +10,8 @@ When the meaning is clear, act on them without asking for clarification.
 - `00ao` — Answer only: investigate what is needed, then answer the question.
   Do not make updates, edit files, run fix-up changes, or otherwise change state.
 
+- `00cl` — Check for unused processes and memory held by this session. Clean up only what you can verify belongs to this session and is no longer needed, following the usual cleanup rules.
+
 - `00cpm` — Copy the referenced content to my clipboard in Markdown format. Use straight quotes and short hyphens (`-`), not long dashes. Fix awkward line breaks without changing the meaning or breaking Markdown formatting.
 
 - `00cps` — Copy the referenced content to my clipboard as Slack mrkdwn. Use `*bold*`, not `**bold**`; replace Markdown headings with bold text. Preserve blockquotes and lists, and preserve code exactly. Outside code, use straight quotes and short hyphens. Remove awkward hard wrapping without changing meaning, list structure, or code. Copy the formatting markers intact and verify the clipboard content.
