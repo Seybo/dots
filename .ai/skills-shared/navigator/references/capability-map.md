@@ -83,6 +83,7 @@ This file is the curated, human-friendly map. Keep it concise. Generated invento
 - `00ae` — at ease: another agent will work on this; stop and wait for further instructions.
 - `00ao` — answer only after investigating; do not change files or state.
 - `00cc` — copy referenced content exactly to the system clipboard.
+- `00cl` — clean up unused resources from this session, including worktrees with only verified, no-longer-needed changes made by this session.
 - `00ex` — explain referenced text in simple, precise terms.
 - `00gf` — give feedback on referenced idea or text.
 - `00imp` — implement the solution using the development principles, favoring simple code over special cases.

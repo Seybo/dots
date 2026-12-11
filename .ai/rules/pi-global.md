@@ -248,7 +248,8 @@ When the meaning is clear, act on them without asking for clarification.
 - `00ao` — Answer only: investigate what is needed, then answer the question.
   Do not make updates, edit files, run fix-up changes, or otherwise change state.
 
-- `00cl` — Check for unused processes and memory held by this session. Clean up only what you can verify belongs to this session and is no longer needed, following the usual cleanup rules.
+- `00cl` — Check for unused processes, memory, temporary files, and Git worktrees from this session. Clean up what you can verify this session created and no longer needs.
+  Invoking `00cl` explicitly approves removing those worktrees and discarding their uncommitted changes, but only if you can verify that every change is yours and no longer needed. If ownership or need is unclear, leave the worktree intact and report why.
 
 - `00cpm` — Copy the referenced content to my clipboard in Markdown format. Use straight quotes and short hyphens (`-`), not long dashes. Fix awkward line breaks without changing the meaning or breaking Markdown formatting.
 

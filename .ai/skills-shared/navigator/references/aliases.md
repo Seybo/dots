@@ -75,6 +75,7 @@ Use this file to map vague user wording to likely capabilities. The exact source
 - `00ae`, `at ease`, `another agent will work on it` → stop working on this and wait for further instructions.
 - `00ao` → answer only after investigating; do not change files or state.
 - `00cc` → copy referenced content exactly to the system clipboard.
+- `00cl`, `clean up this session`, `remove unused worktrees` → clean up unused session-owned resources; leave worktrees intact if ownership or need is unclear.
 - `00ex` → explain referenced text.
 - `00gf` → give feedback on referenced text or idea.
 - `00imp` → implement using the development principles, favoring simple code over special cases.
