@@ -140,8 +140,8 @@ if [ -n "$SSH_CONNECTION" ] && [ -z "$TMUX" ]; then
 fi
 export SHAKA_RUBY="$HOME/.asdf/installs/ruby/3.4.9/bin/ruby"
 export PI_AGENT_SHAKACODE_SESSIONS_DIR=~/.pi/work/sessions
-export CODEX_DEFAULT_MODEL='openai-codex/gpt-5.6-sol:high'
-export CODEX_SECONDARY_MODEL='openai-codex/gpt-5.6-terra:high'
+export CODEX_DEFAULT_MODEL='openai-codex/gpt-6.2-sol:high'
+export CODEX_SECONDARY_MODEL='openai-codex/gpt-6.1-terra:high'
 export PATH="$DEV_ROOT/bin:$HOME/.codex/bin:$HOME/.local/bin:$PATH"
 
 # bun
