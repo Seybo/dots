@@ -20,8 +20,7 @@ function setup(t: TestContext, { platform = "darwin", tmux = "/tmp/tmux/example,
 	const exec = t.mock.fn(async (_command: string, _args: string[]) => ({ code, stdout }));
 	const notify = t.mock.fn();
 	const setStatus = t.mock.fn();
-	const style = t.mock.fn((text: string, _options: unknown) => `styled:${text}`);
-	const ctx = { mode: "tui", ui: { notify, setStatus, setWidget() {}, theme: { style } } };
+	const ctx = { mode: "tui", ui: { notify, setStatus, setWidget() {} } };
 	extension({
 		on: (name: string, handler: (event: unknown, ctx: any) => Promise<void>) => handlers.set(name, handler),
 		registerShortcut() {},
@@ -32,12 +31,12 @@ function setup(t: TestContext, { platform = "darwin", tmux = "/tmp/tmux/example,
 		run: (args: string) => commands.get("attention-sound")!(args, ctx),
 		emit: (name: string, event: unknown) => handlers.get(name)!(event, ctx),
 		serverState: (value: string) => { stdout = value; },
-		exec, notify, setStatus, style,
+		exec, notify, setStatus,
 	};
 }
 
 test("on and off change the server option and show or clear the footer badge", async (t) => {
-	const { run, exec, notify, setStatus, style } = setup(t);
+	const { run, exec, notify, setStatus } = setup(t);
 	await run("on");
 	await run("off");
 	assert.deepEqual(exec.mock.calls.map(({ arguments: [cmd, args] }) => [cmd, args]), [
@@ -48,9 +47,8 @@ test("on and off change the server option and show or clear the footer badge", a
 		["Pi attention sound: on", "info"],
 		["Pi attention sound: off", "info"],
 	]);
-	assert.deepEqual(style.mock.calls[0].arguments, [" 🔊 ", { fg: "text", bg: "selectedBg", bold: true }]);
 	assert.deepEqual(setStatus.mock.calls.map(({ arguments: args }) => args), [
-		["attention-sound", "styled: 🔊 "],
+		["attention-sound", "🔊"],
 		["attention-sound", undefined],
 	]);
 });
@@ -60,7 +58,7 @@ test("the sound badge reads the shared setting on session start and before a pro
 	serverState("on\n");
 	await emit("session_start", {});
 	assert.deepEqual(exec.mock.calls.at(-1)?.arguments.slice(0, 2), ["tmux", ["show-option", "-gqv", "@pi-attention-sound"]]);
-	assert.deepEqual(setStatus.mock.calls.at(-1)?.arguments, ["attention-sound", "styled: 🔊 "]);
+	assert.deepEqual(setStatus.mock.calls.at(-1)?.arguments, ["attention-sound", "🔊"]);
 
 	serverState("off\n");
 	await emit("before_agent_start", { prompt: "hello" });

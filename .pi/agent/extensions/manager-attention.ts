@@ -98,9 +98,7 @@ export default function managerAttentionExtension(pi: ExtensionAPI): void {
 	}
 
 	function setSoundStatus(ctx: ExtensionContext, is_enabled: boolean): void {
-		ctx.ui.setStatus(SOUND_STATUS_ID, is_enabled
-			? ctx.ui.theme.style(" 🔊 ", { fg: "text", bg: "selectedBg", bold: true })
-			: undefined);
+		ctx.ui.setStatus(SOUND_STATUS_ID, is_enabled ? "🔊" : undefined);
 	}
 
 	async function refreshSoundStatus(ctx: ExtensionContext): Promise<void> {

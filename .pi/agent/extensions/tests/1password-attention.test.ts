@@ -19,9 +19,8 @@ function setup(t: TestContext) {
 
 	const handlers = new Map<string, (event: unknown, ctx: any) => void>();
 	const setStatus = t.mock.fn();
-	const style = t.mock.fn((text: string, _options: unknown) => `styled:${text}`);
 	const notify = t.mock.fn();
-	const ctx = { mode: "tui", cwd: "/tmp/another-project", ui: { setStatus, notify, theme: { style } } };
+	const ctx = { mode: "tui", cwd: "/tmp/another-project", ui: { setStatus, notify } };
 	let stdout = "";
 	const exec = t.mock.fn(async (_command: string, _args: string[]) => ({ code: 0, stdout }));
 	const commands = new Map<string, (args: string, ctx: any) => void>();
@@ -32,7 +31,7 @@ function setup(t: TestContext) {
 	} as any);
 
 	return {
-		exec, setStatus, style, notify,
+		exec, setStatus, notify,
 		command: (value: string) => commands.get("1password-attention")!(value, ctx),
 		start: (id: string, toolName = "bash") => handlers.get("tool_execution_start")!({ toolName, toolCallId: id }, ctx),
 		end: (id: string) => handlers.get("tool_execution_end")!({ toolCallId: id }, ctx),
@@ -65,8 +64,7 @@ test("only an attached session with a running Bash call polls, independent of pr
 	state.start("read", "read");
 	await state.poll();
 	assert.equal(state.exec.mock.callCount(), 0);
-	assert.deepEqual(state.style.mock.calls[0].arguments, [" 🔑 ", { fg: "text", bg: "selectedBg", bold: true }]);
-	assert.deepEqual(state.setStatus.mock.calls[0].arguments, ["1password-attention", "styled: 🔑 "]);
+	assert.deepEqual(state.setStatus.mock.calls[0].arguments, ["1password-attention", "🔑"]);
 
 	state.start("first");
 	state.start("second");

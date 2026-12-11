@@ -79,7 +79,7 @@ export default function onePasswordAttention(pi: ExtensionAPI): void {
 			const state = args.trim();
 			if (state === "on") {
 				is_attached = true;
-				ctx.ui.setStatus(STATUS_ID, ctx.ui.theme.style(" 🔑 ", { fg: "text", bg: "selectedBg", bold: true }));
+				ctx.ui.setStatus(STATUS_ID, "🔑");
 			} else if (state === "off") {
 				detach(ctx);
 			} else {
