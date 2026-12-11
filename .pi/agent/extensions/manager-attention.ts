@@ -6,6 +6,8 @@ import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-a
 const MANAGER_MARKER = `[${"MM" + "_NTF"}]`;
 const QA_PROMPT = "Send an MM_NTF synthetic Manager decision now.";
 const WIDGET_ID = "manager-attention";
+const SOUND_STATUS_ID = "attention-sound";
+const SOUND_OPTION = "@pi-attention-sound";
 const ATTENTION_HELPER = join(homedir(), ".dots/no_stow/bin/tmux/agent-attention-notify");
 
 type WorkflowAttentionReason = "issue" | "squash" | "rebase" | "failure";
@@ -95,6 +97,24 @@ export default function managerAttentionExtension(pi: ExtensionAPI): void {
 		await runAttentionHelper("--manager-clear");
 	}
 
+	function setSoundStatus(ctx: ExtensionContext, is_enabled: boolean): void {
+		ctx.ui.setStatus(SOUND_STATUS_ID, is_enabled
+			? ctx.ui.theme.style(" 🔊 ", { fg: "text", bg: "selectedBg", bold: true })
+			: undefined);
+	}
+
+	async function refreshSoundStatus(ctx: ExtensionContext): Promise<void> {
+		if (ctx.mode !== "tui" || process.platform !== "darwin" || !process.env.TMUX) return;
+		let is_enabled = false;
+		try {
+			const result = await pi.exec("tmux", ["show-option", "-gqv", SOUND_OPTION], { timeout: 1000 });
+			is_enabled = result.code === 0 && result.stdout.trim() === "on";
+		} catch {
+			// Do not show sound as enabled if the server state could not be read.
+		}
+		setSoundStatus(ctx, is_enabled);
+	}
+
 	pi.registerCommand("attention-sound", {
 		description: "Turn Pi attention sound on or off for the current tmux server",
 		handler: async (args, ctx) => {
@@ -108,8 +128,9 @@ export default function managerAttentionExtension(pi: ExtensionAPI): void {
 				return;
 			}
 			try {
-				const result = await pi.exec("tmux", ["set-option", "-gq", "@pi-attention-sound", state], { timeout: 5000 });
+				const result = await pi.exec("tmux", ["set-option", "-gq", SOUND_OPTION, state], { timeout: 5000 });
 				if (result.code === 0) {
+					if (ctx.mode === "tui") setSoundStatus(ctx, state === "on");
 					ctx.ui.notify(`Pi attention sound: ${state}`, "info");
 					return;
 				}
@@ -127,8 +148,9 @@ export default function managerAttentionExtension(pi: ExtensionAPI): void {
 		},
 	});
 
-	pi.on("before_agent_start", async (event) => {
+	pi.on("before_agent_start", async (event, ctx) => {
 		is_qa_response_pending = event.prompt.trim() === QA_PROMPT;
+		await refreshSoundStatus(ctx);
 	});
 
 	pi.on("tool_result", async (event) => {
@@ -181,6 +203,7 @@ export default function managerAttentionExtension(pi: ExtensionAPI): void {
 
 	pi.on("session_start", async (_event, ctx) => {
 		await clearAttention(ctx);
+		await refreshSoundStatus(ctx);
 	});
 
 	pi.on("session_shutdown", async (_event, ctx) => {

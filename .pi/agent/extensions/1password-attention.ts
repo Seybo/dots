@@ -2,7 +2,7 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 
-const WIDGET_ID = "1password-attention";
+const STATUS_ID = "1password-attention";
 const ATTENTION_HELPER = join(homedir(), ".dots/no_stow/bin/tmux/agent-attention-notify");
 
 function findOpChild(processes: string): number | undefined {
@@ -45,7 +45,7 @@ export default function onePasswordAttention(pi: ExtensionAPI): void {
 		is_attached = false;
 		shell_call_ids.clear();
 		stopPolling();
-		ctx.ui.setWidget(WIDGET_ID, undefined);
+		ctx.ui.setStatus(STATUS_ID, undefined);
 	}
 
 	async function poll(): Promise<void> {
@@ -79,7 +79,7 @@ export default function onePasswordAttention(pi: ExtensionAPI): void {
 			const state = args.trim();
 			if (state === "on") {
 				is_attached = true;
-				ctx.ui.setWidget(WIDGET_ID, ["1P"], { placement: "belowEditor" });
+				ctx.ui.setStatus(STATUS_ID, ctx.ui.theme.style(" 🔑 ", { fg: "text", bg: "selectedBg", bold: true }));
 			} else if (state === "off") {
 				detach(ctx);
 			} else {

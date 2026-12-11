@@ -18,9 +18,10 @@ function setup(t: TestContext) {
 	t.mock.timers.enable({ apis: ["setInterval"] });
 
 	const handlers = new Map<string, (event: unknown, ctx: any) => void>();
-	const setWidget = t.mock.fn();
+	const setStatus = t.mock.fn();
+	const style = t.mock.fn((text: string, _options: unknown) => `styled:${text}`);
 	const notify = t.mock.fn();
-	const ctx = { mode: "tui", cwd: "/tmp/another-project", ui: { setWidget, notify } };
+	const ctx = { mode: "tui", cwd: "/tmp/another-project", ui: { setStatus, notify, theme: { style } } };
 	let stdout = "";
 	const exec = t.mock.fn(async (_command: string, _args: string[]) => ({ code: 0, stdout }));
 	const commands = new Map<string, (args: string, ctx: any) => void>();
@@ -31,7 +32,7 @@ function setup(t: TestContext) {
 	} as any);
 
 	return {
-		exec, setWidget, notify,
+		exec, setStatus, style, notify,
 		command: (value: string) => commands.get("1password-attention")!(value, ctx),
 		start: (id: string, toolName = "bash") => handlers.get("tool_execution_start")!({ toolName, toolCallId: id }, ctx),
 		end: (id: string) => handlers.get("tool_execution_end")!({ toolCallId: id }, ctx),
@@ -57,14 +58,15 @@ test("only an attached session with a running Bash call polls, independent of pr
 	state.end("before-attachment");
 	state.command("toggle");
 	assert.equal(state.exec.mock.callCount(), 0);
-	assert.equal(state.setWidget.mock.callCount(), 0);
+	assert.equal(state.setStatus.mock.callCount(), 0);
 	assert.equal(state.notify.mock.calls[0].arguments[1], "warning");
 
 	state.command("on");
 	state.start("read", "read");
 	await state.poll();
 	assert.equal(state.exec.mock.callCount(), 0);
-	assert.deepEqual(state.setWidget.mock.calls[0].arguments, ["1password-attention", ["1P"], { placement: "belowEditor" }]);
+	assert.deepEqual(state.style.mock.calls[0].arguments, [" 🔑 ", { fg: "text", bg: "selectedBg", bold: true }]);
+	assert.deepEqual(state.setStatus.mock.calls[0].arguments, ["1password-attention", "styled: 🔑 "]);
 
 	state.start("first");
 	state.start("second");
@@ -78,9 +80,9 @@ test("only an attached session with a running Bash call polls, independent of pr
 	state.end("second");
 	await state.poll();
 	assert.equal(state.exec.mock.callCount(), 2);
-	assert.equal(state.setWidget.mock.callCount(), 1);
+	assert.equal(state.setStatus.mock.callCount(), 1);
 	state.shutdown();
-	assert.deepEqual(state.setWidget.mock.calls[1].arguments, ["1password-attention", undefined]);
+	assert.deepEqual(state.setStatus.mock.calls[1].arguments, ["1password-attention", undefined]);
 	state.start("after-shutdown");
 	await state.poll();
 	assert.equal(state.exec.mock.callCount(), 2);
@@ -101,9 +103,9 @@ test("only a persistent descendant op process requests a single chime without ch
 	const chimes = state.exec.mock.calls.filter(({ arguments: args }) => args[1][0] === "--pi-sound");
 	assert.equal(chimes.length, 1);
 	await state.poll(shell);
-	assert.equal(state.setWidget.mock.callCount(), 1);
+	assert.equal(state.setStatus.mock.callCount(), 1);
 	state.command("off");
-	assert.deepEqual(state.setWidget.mock.calls[1].arguments, ["1password-attention", undefined]);
+	assert.deepEqual(state.setStatus.mock.calls[1].arguments, ["1password-attention", undefined]);
 	const calls = state.exec.mock.callCount();
 	await state.poll(opChild());
 	assert.equal(state.exec.mock.callCount(), calls);
