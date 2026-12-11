@@ -100,6 +100,11 @@ def watched_text_matches?(text)
   PATTERNS.any? { |pattern| cleaned.match?(pattern) }
 end
 
+def pi_permission_prompt_visible?(screen)
+  choices = screen.lines.map { |line| clean(line).strip.delete_prefix('→ ') }
+  choices.include?('Allow once') && choices.include?('Allow everything for this session') && choices.include?('Reject')
+end
+
 def pane_label(pane_id)
   format = '#{session_name}:#{window_index}.#{pane_index}'
   label = `tmux display-message -p -t #{Shellwords.escape(pane_id)} #{Shellwords.escape(format)} 2>/dev/null`.strip
@@ -115,9 +120,21 @@ def pane_exists?(pane_id, live_panes = nil)
   (live_panes || live_pane_ids).include?(pane_id)
 end
 
+def read_tmux_global_option(option_name)
+  `tmux show-option -gqv #{Shellwords.escape(option_name)} 2>/dev/null`.strip
+end
+
 def read_tmux_global_labels(option_name)
-  raw = `tmux show-option -gqv #{Shellwords.escape(option_name)} 2>/dev/null`
-  raw.split('|').reject(&:empty?)
+  read_tmux_global_option(option_name).split('|').reject(&:empty?)
+end
+
+def play_pi_attention_sound
+  return unless RUBY_PLATFORM.include?('darwin') && read_tmux_global_option('@pi-attention-sound') == 'on'
+
+  pid = Process.spawn('/usr/bin/afplay', '/System/Library/Sounds/Glass.aiff', out: File::NULL, err: File::NULL)
+  Process.detach(pid)
+rescue SystemCallError => error
+  log_event("play Pi attention sound failed: #{error.message}")
 end
 
 def write_tmux_global_labels(option_name, labels)
@@ -148,10 +165,20 @@ def set_tmux_attention_marker(pane_id)
   system('tmux', 'refresh-client', '-S', out: File::NULL, err: File::NULL)
 end
 
+def tmux_attention_pane(pane_id)
+  `tmux show-window-option -v -t #{Shellwords.escape(pane_id)} @agent-attention-pane 2>/dev/null`.strip
+end
+
+def set_manager_attention_marker(pane_id)
+  is_already_marked = tmux_attention_pane(pane_id) == pane_id
+  set_tmux_attention_marker(pane_id)
+  play_pi_attention_sound unless is_already_marked
+  deliver_attention(pane_id, pane_label(pane_id))
+end
+
 def clear_tmux_attention_marker(pane_id)
   log_event("clear marker pane=#{pane_id} label=#{pane_label(pane_id)}")
-  current = `tmux show-window-option -v -t #{Shellwords.escape(pane_id)} @agent-attention-pane 2>/dev/null`.strip
-  system('tmux', 'set-window-option', '-qu', '-t', pane_id, '@agent-attention-pane', out: File::NULL, err: File::NULL) if current == pane_id
+  system('tmux', 'set-window-option', '-qu', '-t', pane_id, '@agent-attention-pane', out: File::NULL, err: File::NULL) if tmux_attention_pane(pane_id) == pane_id
   refresh_global_attention_labels
   system('tmux', 'refresh-client', '-S', out: File::NULL, err: File::NULL)
 end
@@ -202,7 +229,7 @@ def clear_agent_running(pane_id)
   refresh_agent_running_count
 end
 
-def run_pane_watcher(pane_id)
+def run_pane_watcher(pane_id, is_pi: false)
   safe_id = pane_id.gsub(/[^A-Za-z0-9_.-]/, '_')
   lock_dir = File.join(Dir.tmpdir, "tmux-agent-attention-#{safe_id}.lock")
   pid_path = File.join(lock_dir, 'pid')
@@ -235,6 +262,7 @@ def run_pane_watcher(pane_id)
   started_at = Time.now
   last_notification_at = Time.at(0)
   is_marked = false
+  is_pi_prompt_visible = false
 
   loop do
     break if Time.now - started_at > MAX_RUNTIME_SECONDS
@@ -259,6 +287,10 @@ def run_pane_watcher(pane_id)
       is_marked = false
     end
 
+    was_pi_prompt_visible = is_pi_prompt_visible
+    is_pi_prompt_visible = is_pi && is_matched && pi_permission_prompt_visible?(screen)
+    play_pi_attention_sound if is_pi_prompt_visible && !was_pi_prompt_visible
+
     sleep POLL_SECONDS
   end
 ensure
@@ -267,12 +299,16 @@ ensure
   FileUtils.rm_rf(lock_dir) if lock_dir && File.exist?(pid_path) && File.read(pid_path).to_i == Process.pid rescue nil
 end
 
+return unless $PROGRAM_NAME == __FILE__
+
+if ARGV[0] == '--pi-sound'
+  play_pi_attention_sound
+  exit 0
+end
+
 if ARGV[0] == '--manager-set'
   pane_id = ARGV[1] || ENV['TMUX_PANE']
-  unless pane_id.nil? || pane_id.empty?
-    set_tmux_attention_marker(pane_id)
-    deliver_attention(pane_id, pane_label(pane_id))
-  end
+  set_manager_attention_marker(pane_id) unless pane_id.nil? || pane_id.empty?
   exit 0
 end
 
@@ -312,7 +348,7 @@ if ARGV[0] == '--pane'
   pane_id = ARGV[1] || ENV['TMUX_PANE']
   exit 0 if pane_id.nil? || pane_id.empty?
 
-  run_pane_watcher(pane_id)
+  run_pane_watcher(pane_id, is_pi: ARGV[2] == '--pi')
   exit 0
 end
 

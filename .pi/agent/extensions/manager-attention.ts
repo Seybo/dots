@@ -95,6 +95,31 @@ export default function managerAttentionExtension(pi: ExtensionAPI): void {
 		await runAttentionHelper("--manager-clear");
 	}
 
+	pi.registerCommand("attention-sound", {
+		description: "Turn Pi attention sound on or off for the current tmux server",
+		handler: async (args, ctx) => {
+			const state = args.trim();
+			if (state !== "on" && state !== "off") {
+				ctx.ui.notify("Use /attention-sound on or /attention-sound off", "warning");
+				return;
+			}
+			if (process.platform !== "darwin" || !process.env.TMUX) {
+				ctx.ui.notify("Pi attention sound requires tmux on macOS", "warning");
+				return;
+			}
+			try {
+				const result = await pi.exec("tmux", ["set-option", "-gq", "@pi-attention-sound", state], { timeout: 5000 });
+				if (result.code === 0) {
+					ctx.ui.notify(`Pi attention sound: ${state}`, "info");
+					return;
+				}
+			} catch {
+				// Report the same failure if tmux could not be started.
+			}
+			ctx.ui.notify("Could not change Pi attention sound on this tmux server", "error");
+		},
+	});
+
 	pi.registerShortcut("ctrl+shift+i", {
 		description: "Dismiss Manager attention",
 		handler: async (ctx) => {

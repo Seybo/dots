@@ -31,6 +31,7 @@ alias breset='bundle && rdrs'
 _agent_attention_notify_for_current_tmux_pane() {
   local watcher="$STOW_DIR/no_stow/bin/tmux/agent-attention-notify"
   local watcher_pattern
+  local -a watcher_args
   local wait_count=0
 
   if [ -n "${TMUX:-}" ] && [ -n "${TMUX_PANE:-}" ] && [ -x "$watcher" ]; then
@@ -43,7 +44,11 @@ _agent_attention_notify_for_current_tmux_pane() {
     done
 
     if ! pgrep -f "$watcher_pattern" >/dev/null 2>&1; then
-      "$watcher" --pane "$TMUX_PANE" >/dev/null 2>&1 &!
+      watcher_args=(--pane "$TMUX_PANE")
+      if [ "$1" = pi ]; then
+        watcher_args+=(--pi)
+      fi
+      "$watcher" "${watcher_args[@]}" >/dev/null 2>&1 &!
     fi
   fi
 }
@@ -54,7 +59,7 @@ _run_with_agent_attention() {
   local exit_status
   shift
 
-  _agent_attention_notify_for_current_tmux_pane
+  _agent_attention_notify_for_current_tmux_pane "$agent_command"
   if [ -n "${TMUX:-}" ] && [ -n "${TMUX_PANE:-}" ] && [ -x "$watcher" ]; then
     "$watcher" --agent-start "$TMUX_PANE" >/dev/null 2>&1 || true
   fi
