@@ -245,6 +245,9 @@ When the meaning is clear, act on them without asking for clarification.
 
 - `00ae` — At ease: another agent will work on this. Stop working on it and wait for further instructions.
 
+- `00an` — Agent noise. This is from an agent trying to help. It may repeat what’s already known, confirmed, or in progress.
+  In one or two plain sentences, say what, if anything, still needs to be done. If nothing new needs doing, say “No new action.” If it’s unclear whether the work is already covered, say so. Don’t recap the message or do the work.
+
 - `00ao` — Answer only: investigate what is needed, then answer the question.
   Do not make updates, edit files, run fix-up changes, or otherwise change state.
 
@@ -262,6 +265,9 @@ When the meaning is clear, act on them without asking for clarification.
 
 - `00imp` — Implement the solution using `.ai/rules/development-principles.md`.
   Prefer removing complexity and simplifying existing logic. Avoid ad hoc conditions and special-case handling.
+
+- `00ms` — Merged PR: monitor the staging deployment. As soon as staging is running the merged changes, QA them there.
+  Update the staging database only if needed for QA. Report the QA results, share direct QA links, and include any steps I need to verify the changes myself.
 
 - `00osq` — State any objections, suggestions, or questions or confirm all clear and correct.
 
