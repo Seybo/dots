@@ -27,7 +27,7 @@ test("extracts backtick and tilde fence bodies in response order", () => {
 
 test("keeps inline code and fenced bodies in response order", () => {
 	const markdown = [
-		"Run `/skill:autoimplement 39589` first.",
+		"Run `/skill:workit 39589` first.",
 		"```sh",
 		"bin/check",
 		"```",
@@ -35,7 +35,7 @@ test("keeps inline code and fenced bodies in response order", () => {
 	].join("\n");
 
 	assert.deepEqual(extractCodeParts(markdown), [
-		"/skill:autoimplement 39589",
+		"/skill:workit 39589",
 		"bin/check",
 		"pbcopy",
 	]);

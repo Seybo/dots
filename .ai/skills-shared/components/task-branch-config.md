@@ -1,7 +1,7 @@
 # Task branch configuration (shared)
 
-Single source of truth for branch setup metadata used by Taskit, Workit,
-Autoimplement, and Autofix. Taskit and Workit must read this file completely
+Single source of truth for branch setup metadata used by Taskit and Workit.
+Both skills must read this file completely
 when creating, verifying, or recording a Task branch. Caller docs own only when
 the rules run and how project/task/workspace identity is resolved.
 
@@ -104,8 +104,7 @@ Do not configure the new task branch to track its parent.
 ## Local Task setup
 
 Taskit creates or converts the Task folder but does not record local Git
-metadata. Workit owns local branch setup immediately before planning and
-Autoimplement initialization.
+metadata. Workit owns local branch setup immediately before planning.
 
 When the checkout is on a protected `main` or `master`, derive the Task branch
 name from the Task folder basename. The explicit Workit invocation authorizes
@@ -136,10 +135,7 @@ already preserves the branch's known creation base.
 
 If branch config already exists, validate the configured branch and do not
 rewrite original values. Preserve unrelated config sections. Taskit and Workit
-never rebase a local Task. Autoimplement may rebase an existing local Task only
-through its explicit operation with a supplied base ref; after success it
-preserves original fields, updates the active fields and Task starting boundary,
-and durably requires a fresh whole-Task Manager review before final checks.
+never rebase a local Task.
 
 ## Reporting
 

@@ -376,7 +376,7 @@ All existing local and Shortcut routes below remain unchanged.
      ```text
      What's next?
 
-     - workit / 1 — create the Task branch and implementation plan, then choose Workit or Autoimplement
+     - workit / 1 — create the Task branch and plan, then ask before implementing one step at a time
      - workit non-stop / 2 — create the Task branch, plan, and implement entirely with Workit
      ```
 

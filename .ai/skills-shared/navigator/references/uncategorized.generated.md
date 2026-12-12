@@ -15,5 +15,7 @@ None.
 
 ## Abbreviations
 
+- Abbreviation `00an` — `.ai/rules/pi-global.md`
 - Abbreviation `00cpm` — `.ai/rules/pi-global.md`
 - Abbreviation `00cps` — `.ai/rules/pi-global.md`
+- Abbreviation `00ms` — `.ai/rules/pi-global.md`

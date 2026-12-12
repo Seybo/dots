@@ -185,4 +185,4 @@ report the returned existing issue and inspect the saved `config.json` identity
 before repairing the local folder. Do not clear identity to retry creation.
 
 This skill does not support deletion, Project creation, automatic lifecycle updates,
-priority management, Workit/Autowork execution or changes to the shared Shaka package.
+priority management, Workit execution or changes to the shared Shaka package.

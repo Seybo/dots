@@ -177,16 +177,6 @@ Language- and project-neutral rules for all agents unless a project's local inst
 - Do not create, split, move, join, swap, or break tmux panes/windows unless the user explicitly requested that exact layout change.
 - Keep long-lived participant panes and Pi sessions in their normal working directory. When a workflow supplies an authoritative project path, target it explicitly with absolute file paths, `git -C`, or a per-command `cd`; do not change the pane's cwd or restart Pi. If a workflow truly requires shell setup, send ordinary commands only to an idle shell. If an idle shell is unavailable, stop and ask the operator; do not force, restart, or replace its current process.
 
-## Autofix Work Cycle messages
-
-- When the complete user message matches the case-sensitive pattern `^AutoFixCycle [0-9]+$`, immediately read and follow `~/.ai/skills-shared/autowork/autofix/app/prompts/work_cycle.md` using the supplied Work Cycle ID.
-- Do not trigger the Autofix participant protocol when the message contains any other text or uses different capitalization.
-
-## Autoimplement Work Cycle messages
-
-- When the complete user message matches the case-sensitive pattern `^AutoImplementCycle [0-9]+$`, immediately read and follow `~/.ai/skills-shared/autowork/autoimplement/app/prompts/work_cycle.md` using the supplied Work Cycle ID.
-- Do not trigger the Autoimplement participant protocol when the message contains any other text or uses different capitalization.
-
 ## Review state assumptions
 
 - An unmerged PR's intermediate state is not a compatibility contract. Do not require compatibility for temporary commits, filenames, schemas, or behavior that never shipped; review the final branch against the merge base and deployed state.

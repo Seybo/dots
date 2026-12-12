@@ -8,7 +8,6 @@ Use this file to map vague user wording to likely capabilities. The exact source
 - `hunk`, `guided diff`, `explain commit`, `last commits`, `squash PR review`, `review PR as one commit`, `explain current hunk`, `expall`, `revall`, `review hunks`, `narrative diff`, `intent-first hunks`, `task-aware commit explanation`, `skip repeated hunks`, `show skipped`, `continue to next commit`, `walk PR commits`, `bare expit after hunkit` → `/skill:hunkit [--last <count>|--squash|--diff|<commit>] [--task <path>]`
 - `fix super-review`, `address super-review findings`, `apply review fixes` → `/skill:claude-super-fix`
 - `review comments`, `address comments`, `inline comments`, `review id` → `/skill:addressit`
-- `import review`, `fix imported review`, `reported issues`, `autofix` → `/skill:autofix`
 - `stale branches`, `merged branches`, `delete branches` → `/skill:delete-merged-branches`
 
 ## Shortcut / tasks
@@ -22,8 +21,7 @@ Use this file to map vague user wording to likely capabilities. The exact source
 - `guide changes`, `review unstaged changes`, `mobile-friendly change review` → `/skill:guideit`
 - `hand off session`, `mobile discussion`, `pass to phone`, `receive mobile notes` → `/skill:handit`
 - `summarize task`, `task summary`, `PR text from task`, `PR description from task` → `/skill:sumit`
-- `task status`, `autowork status`, `current task workflow state` → `/skill:autowork --status`
-- `autonomous task`, `orchestrate task`, `run task workflow automatically` → `/skill:autoimplement`
+- `implement task non-stop` → `/skill:workit <task_id> non-stop`
 
 ## Local dev environment / dotfiles
 

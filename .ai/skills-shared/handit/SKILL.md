@@ -37,7 +37,7 @@ Read and follow `../components/task-resolution.md` and `$STOW_DIR/.ai/projects.y
 
 Require exactly one existing canonical draft or numbered Task folder directly under the registered `<task-root>/`.
 
-Use an exact Task path already established by the active Grillme, Draftit, Taskit, Workit, Autoimplement, or Autofix conversation when one exists. Otherwise use the shared current-checkout, workspace, and `sc-<digits>` branch rules. Verify the resolved folder and its `task.md` on disk.
+Use an exact Task path already established by the active Grillme, Draftit, Taskit, or Workit conversation when one exists. Otherwise use the shared current-checkout, workspace, and `sc-<digits>` branch rules. Verify the resolved folder and its `task.md` on disk.
 
 If those sources do not identify exactly one draft or Task, stop. Do not show a picker, choose the newest Task, scan unrelated task folders, or guess from general conversation text.
 
@@ -81,7 +81,7 @@ If those sources do not identify exactly one draft or Task, stop. Do not show a 
    - explain concrete conflicts or unresolved questions;
    - otherwise preserve settled mobile decisions without re-litigating them;
    - propose the exact document, workflow-state, or implementation continuation owned by the active local workflow.
-6. Do not edit `task.md`, `steps.md`, code, Git state, or Autoimplement/Autofix data. Do not run checks or invoke another workflow. Wait for explicit user approval before the owning workflow makes changes.
+6. Do not edit `task.md`, `steps.md`, code, Git state, or workflow state. Do not run checks or invoke another workflow. Wait for explicit user approval before the owning workflow makes changes.
 7. After the complete transit content has been read and reconciliation is ready, run this as a separate tool call:
 
    ```text

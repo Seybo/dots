@@ -12,8 +12,7 @@ This file is the curated, human-friendly map. Keep it concise. Generated invento
 - `/skill:super-review` — default deep code-review workflow for PRs, branches, diffs, and uncommitted changes.
 - `/skill:hunkit [--last <count>|--squash|--diff|<commit>] [--task <path>]` — launch Hunk for the latest commit by default, a fixed recent commit sequence, the current branch's open PR as one synthetic commit, working-tree changes, or one explicit commit, then explain or review hunks in narrative order.
 - `/skill:claude-super-fix` — verify and apply real, in-scope fixes from a saved super-review report.
-- `/skill:addressit` — interactively fetch and address GitHub PR review comments one at a time.
-- `/skill:autofix` — import, decide, implement, and repeatedly review GitHub or local Reported Issues.
+- `/skill:addressit` — fetch GitHub PR review comments and address approved findings in the current checkout.
 - `/skill:delete-merged-branches` — delete local git branches that were merged and removed from remote.
 - GitHub PR review fetch rule — source: `.ai/rules/pi-global.md`, loaded through every Pi profile's `AGENTS.md` symlink, and project `AGENTS.md` files.
 
@@ -28,8 +27,6 @@ This file is the curated, human-friendly map. Keep it concise. Generated invento
 - `/skill:guideit` — walk through a completed Workit step's unstaged changes and stage approved work with permission.
 - `/skill:handit` — pass an active Pi task session to mobile discussion, then reconcile its return in the original session.
 - `/skill:sumit` — summarize a task file into PR-description text with reviewer gotchas and copy it to the clipboard.
-- `/skill:autowork --status` — show the current read-only Autoimplement and Autofix status for one Task.
-- `/skill:autoimplement` — autonomously implement, review, correct, and complete one authored Task.
 
 ## Local dev environment / dotfiles
 

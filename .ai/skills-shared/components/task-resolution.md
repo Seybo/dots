@@ -1,15 +1,13 @@
 # Task resolution (shared)
 
 Single source of truth for resolving a task project, task ID, and code checkout.
-Used by task-workflow skills including `draftit`, `taskit`, `workit`, `sumit`,
-`autowork`, `autoimplement`, `autofix`, `addressit`, and PR-description/review
-tooling.
+Used by task-workflow skills including `draftit`, `taskit`, `workit`, `sumit`, and
+PR-description/review tooling.
 
 Runtime files:
 
 - registry: `$STOW_DIR/.ai/projects.yml`
 - task root: `<registered-checkout-root>/_tasks/`
-- helper commands: `$DEV_ROOT/bin/skills/`
 
 ## Machine roots
 
@@ -119,32 +117,23 @@ explicit Markdown updates and Shaka handoff. The registry's `linear` mapping
 requires exact `workspace` (URL key), `team` and `status` names; `project` is optional.
 Verify these with authenticated discovery before enabling configuration. Linear
 Taskit never creates/switches code branches. Do not add branch inference or Linear
-execution to Workit/Autowork; those workflows retain numeric selectors.
+execution to Workit; it retains numeric selectors.
 
 Select local/Shortcut execution tasks explicitly by numeric ID,
 which is matched as a folder prefix:
 
 ```text
 /workit 0001
-/autoimplement 0001
-/autowork --status --task 0001
-/autofix --local --task 0001
 ```
-
-`/autowork` is read-only Task status. `/autoimplement` owns autonomous Task
-implementation. `/autofix` owns imported GitHub or local Review work.
 
 When the project can be inferred from the current direct checkout, the project
 name is not needed. Branch inference remains a convenience only for branches
 with an `sc-<digits>` segment. Do not infer a local task from an arbitrary
 branch name.
 
-When a workflow needs task context but the current branch has no inferable Task
-ID, use that workflow's explicit selector: Autoimplement accepts a positional
-numeric Task ID, while Autowork status and local Autofix use `--task <digits>`.
-Resolve the selector exactly like any other Task identifier: require one
-matching Task folder and its `task.md`; never guess from the branch name or from
-the newest Task.
+When the current branch has no inferable Task ID, pass a numeric Task ID to
+Workit explicitly. Require one matching Task folder and its `task.md`; never
+guess from the branch name or from the newest Task.
 
 ## Optional Features
 
@@ -238,4 +227,4 @@ restate or override those rules in task-resolution callers.
 - Stop on ambiguous task-folder prefix matches.
 - Registered projects default to `task_provider: local`; Shortcut and Linear are
   explicit registry choices. Linear preparation and Shaka handoff do not authorize
-  automatic writes or Workit/Autowork execution.
+  automatic writes or Workit execution.

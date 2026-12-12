@@ -153,7 +153,7 @@ module Handit
 
         The repository is unavailable during this discussion. Treat `session.jsonl` as the authoritative Pi history and this file only as a concise index. Distinguish established facts from assumptions, and mark repository-dependent claims as `VERIFY ON MAC`.
 
-        Explain, challenge, compare, and refine the current reasoning. If asked to grill an idea, ask one grounded open question at a time. Do not claim to inspect unavailable files, change code, invoke local Pi workflows, or advance Grillme, Draftit, Taskit, Workit, Autoimplement, or Autofix state.
+        Explain, challenge, compare, and refine the current reasoning. If asked to grill an idea, ask one grounded open question at a time. Do not claim to inspect unavailable files, change code, invoke local Pi workflows, or advance Grillme, Draftit, Taskit, or Workit state.
         #{summary_section}
         ## Return to Pi
 

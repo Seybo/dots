@@ -10,25 +10,6 @@ const SOUND_STATUS_ID = "attention-sound";
 const SOUND_OPTION = "@pi-attention-sound";
 const ATTENTION_HELPER = join(homedir(), ".dots/no_stow/bin/tmux/agent-attention-notify");
 
-type WorkflowAttentionReason = "issue" | "squash" | "rebase" | "failure";
-
-function isWorkflowCommand(command: string): boolean {
-	const devRoot = process.env.DEV_ROOT?.trim();
-	if (!devRoot) return false;
-
-	const skillsRoot = join(devRoot, "bin/skills");
-	return command.includes(`${skillsRoot}/autofix `) || command.includes(`${skillsRoot}/autoimplement `);
-}
-
-function workflowAttentionReason(output: string, is_error: boolean): WorkflowAttentionReason | undefined {
-	if (is_error) return "failure";
-	if (/^Issue: \d+$/m.test(output)) return "issue";
-	if (/^AutoFixSquash \d+$/m.test(output)) return "squash";
-	if (/^RebaseConflict \d+$/m.test(output)) return "rebase";
-
-	return undefined;
-}
-
 function withManagerMarker(message: AssistantMessage): AssistantMessage {
 	const text_index = message.content.findIndex((block) => block.type === "text");
 	if (text_index === -1) return message;
@@ -64,7 +45,6 @@ function withoutManagerMarker(message: AssistantMessage): AssistantMessage | und
 export default function managerAttentionExtension(pi: ExtensionAPI): void {
 	let is_attention_active = false;
 	let is_qa_response_pending = false;
-	let workflow_attention_reason: WorkflowAttentionReason | undefined;
 
 	async function runAttentionHelper(operation: "--manager-set" | "--manager-clear"): Promise<void> {
 		const pane_id = process.env.TMUX_PANE?.trim();
@@ -151,27 +131,13 @@ export default function managerAttentionExtension(pi: ExtensionAPI): void {
 		await refreshSoundStatus(ctx);
 	});
 
-	pi.on("tool_result", async (event) => {
-		if (event.toolName !== "bash") return;
-
-		const command = typeof event.input.command === "string" ? event.input.command : "";
-		if (!isWorkflowCommand(command)) return;
-
-		const output = event.content
-			.filter((block) => block.type === "text")
-			.map((block) => block.text)
-			.join("\n");
-		workflow_attention_reason = workflowAttentionReason(output, event.isError);
-	});
-
 	pi.on("message_end", async (event, ctx) => {
 		if (event.message.role !== "assistant") return;
 
 		let message = event.message;
-		if ((is_qa_response_pending || workflow_attention_reason) && message.stopReason === "stop") {
+		if (is_qa_response_pending && message.stopReason === "stop") {
 			is_qa_response_pending = false;
 			message = withManagerMarker(message);
-			if (workflow_attention_reason === "failure") workflow_attention_reason = undefined;
 		}
 
 		const replacement = withoutManagerMarker(message);
@@ -184,13 +150,6 @@ export default function managerAttentionExtension(pi: ExtensionAPI): void {
 	});
 
 	pi.on("input", async (event, ctx) => {
-		if (
-			event.source !== "extension" &&
-			workflow_attention_reason === "squash" &&
-			/^(?:no|skip|leave)$/i.test(event.text.trim())
-		) {
-			workflow_attention_reason = undefined;
-		}
 		if (event.source === "extension" || !is_attention_active) {
 			return { action: "continue" };
 		}

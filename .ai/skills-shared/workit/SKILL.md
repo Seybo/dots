@@ -178,7 +178,7 @@ and select the matching ordinal workspace. Applied to `/workit`:
    - write `steps.md` using simple, precise technical language
    - structure `steps.md` as gradual, reviewable implementation slices; each step should leave the repo in a working state
    - every `## Step N` must be an implementation slice expected to change repository files
-   - do not create numbered steps for final verification, reporting, staging, committing, or baseline checkpoints; put focused checks inside the implementation step they validate because Workit and Autoimplement own final review, full checks, staging, commits, and reporting
+   - do not create numbered steps for final verification, reporting, staging, committing, or baseline checkpoints; put focused checks inside the implementation step they validate because Workit owns final review, full checks, staging, commits, and reporting
    - after each numbered step, run only the focused specs and linters needed for that slice; run complete project spec and lint suites once after all numbered steps are complete
    - use parseable step headings for every step:
      ```md
@@ -223,18 +223,9 @@ and select the matching ordinal workspace. Applied to `/workit`:
      ```
    - if open questions remain, stop and ask them before implementation; apply the answers to `steps.md`, then present the concise final assessment without rerunning the validator
    - after validation and assessment complete with no open questions:
-     - in `non_stop_mode`, continue implementation immediately without suggesting Autoimplement or requesting plan confirmation
-     - otherwise, stop and show:
-       ```text
-       Plan ready. Choose how to implement it:
-
-       - continue with workit / 1 — implement one step at a time with approval between steps
-       - autoimplement / 2 — approve the plan and complete it autonomously
-       ```
+     - in `non_stop_mode`, continue implementation immediately without requesting plan confirmation
+     - otherwise, ask the user to approve the plan before beginning implementation one step at a time
      - preserve the resolved project or session, task ID, and plan for the next turn
-     - treat exact bare `continue with workit` or `1` as approval for Workit to begin implementing the plan one step at a time
-     - treat exact bare `autoimplement` or `2` as an explicit Autoimplement invocation; read and follow `../autowork/autoimplement/SKILL.md` immediately as `/skill:autoimplement <resolved-project-or-session> <task_id>`
-     - do not invoke Autoimplement for any other reply or before the user chooses it
 
 8. **Proceed with the task:**
    - work in the resolved code working directory

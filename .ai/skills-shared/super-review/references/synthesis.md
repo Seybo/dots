@@ -143,7 +143,6 @@ Read `adjudication-summary.json` first:
 - If `is_degenerate` is true, put every ID in `manual_verification_candidate_ids` under Verify Manually. Do not put any of them in Must Fix, Should Fix, or actionable status findings.
 - If `requires_manual_verification` is true because of NEEDS_CONTEXT, put those IDs under Verify Manually.
 - Only IDs in `actionable_candidate_ids` may enter the decision tree below.
-- In Autowork mode, any manual-verification ID requires `status: needs_user`, an empty `findings` array, and a concrete `question`. It must not enter the fix loop or consume a fix iteration.
 
 Decision tree per validated candidate follows as an internal reference only. Do not reproduce this table in the report or any user-facing response:
 
