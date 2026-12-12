@@ -19,7 +19,6 @@ Use this file to map vague user wording to likely capabilities. The exact source
 - `draft task`, `save this for later`, `capture context` → `/skill:draftit`
 - `start task`, `work on task` → `/skill:workit`
 - `guide changes`, `review unstaged changes`, `mobile-friendly change review` → `/skill:guideit`
-- `hand off session`, `mobile discussion`, `pass to phone`, `receive mobile notes` → `/skill:handit`
 - `summarize task`, `task summary`, `PR text from task`, `PR description from task` → `/skill:sumit`
 - `implement task non-stop` → `/skill:workit <task_id> non-stop`
 
