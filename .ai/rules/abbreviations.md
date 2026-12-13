@@ -13,8 +13,17 @@ When the meaning is clear, act on them without asking for clarification.
 - `00ao` — Answer only: investigate what is needed, then answer the question.
   Do not make updates, edit files, run fix-up changes, or otherwise change state.
 
-- `00cl` — Check for unused processes, memory, temporary files, and Git worktrees from this session. Clean up what you can verify this session created and no longer needs.
-  Invoking `00cl` explicitly approves removing those worktrees and discarding their uncommitted changes, but only if you can verify that every change is yours and no longer needed. If ownership or need is unclear, leave the worktree intact and report why.
+- `00cl` — Complete session cleanup. Treat this session’s work as finished and abandoned, including any outstanding verification or follow-up tasks.
+
+  1. Stop all processes started by this session.
+  2. Remove all worktrees created by this session, including their uncommitted changes.
+  3. Delete all session-created temporary files, scripts, screenshots, logs, reports, backups, caches, build artifacts, and local test databases.
+  4. Do not create replacement backups during cleanup.
+  5. Do not retain anything for hypothetical recovery, future reference, unfinished QA, or possible follow-up work.
+  6. Preserve only permanent deliverables, pre-existing resources, and resources actively used by other sessions.
+  7. Verify cleanup afterward. Report what was removed, disk space and memory reclaimed, and every remaining session-created resource with a concrete reason for retaining it.
+
+  **Default to deletion for verified session-owned resources. Retention requires a concrete justification, not a speculative future need.**
 
 - `00cpm` — Copy the referenced content to my clipboard in Markdown format. Use straight quotes and short hyphens (`-`), not long dashes. Fix awkward line breaks without changing the meaning or breaking Markdown formatting.
 

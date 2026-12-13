@@ -63,7 +63,7 @@ No prompt template commands found in scanned locations.
 | `00ae` | `.ai/rules/pi-global.md` | At ease: another agent will work on this. Stop working on it and wait for further instructions. |
 | `00an` | `.ai/rules/pi-global.md` | Agent noise. This is from an agent trying to help. It may repeat what’s already known, confirmed, or in progress. |
 | `00ao` | `.ai/rules/pi-global.md` | Answer only: investigate what is needed, then answer the question. |
-| `00cl` | `.ai/rules/pi-global.md` | Check for unused processes, memory, temporary files, and Git worktrees from this session. Clean up what you can verify this session created and no longer needs. |
+| `00cl` | `.ai/rules/pi-global.md` | Complete session cleanup. Treat this session’s work as finished and abandoned, including any outstanding verification or follow-up tasks. |
 | `00cpm` | `.ai/rules/pi-global.md` | Copy the referenced content to my clipboard in Markdown format. Use straight quotes and short hyphens (`-`), not long dashes. Fix awkward line breaks without changing the meaning or breaking Markdown formatting. |
 | `00cps` | `.ai/rules/pi-global.md` | Copy the referenced content to my clipboard as Slack mrkdwn. Use `*bold*`, not `**bold**`; replace Markdown headings with bold text. Preserve blockquotes and lists, and preserve code exactly. Outside code, use straight quotes and short hyphens. Remove awkward hard wrapping without changing meaning, list structure, or code. Copy the formatting markers intact and verify the clipboard content. |
 | `00ex` | `.ai/rules/pi-global.md` | Explain the referenced text. |
