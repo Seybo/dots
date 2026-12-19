@@ -127,7 +127,7 @@ copying another slash command.
    - write `PR: ` immediately below `Name:` and leave it blank; the operator populates it manually
    - lead `# Context` with the user/product problem, not implementation details
    - include expected behavior and acceptance criteria when context supports them
-   - do not add implementation planning; `/workit` creates `steps.md` later
+   - do not add implementation planning; `/workit` plans later if needed
    - put source links in `## References`
    - preserve explicitly deferred questions in a final `# Deferred decisions` section using the complete Question / Why this is open / Recommendation format; omit the section when there are no deferred decisions
 

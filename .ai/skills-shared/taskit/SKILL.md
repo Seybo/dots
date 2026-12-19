@@ -376,8 +376,8 @@ All existing local and Shortcut routes below remain unchanged.
      ```text
      What's next?
 
-     - workit / 1 — create the Task branch and plan, then ask before implementing one step at a time
-     - workit non-stop / 2 — create the Task branch, plan, and implement entirely with Workit
+     - workit / 1 — start the task, planning if needed and pausing between steps
+     - workit non-stop / 2 — start the task, planning if needed and continuing between steps
      ```
 
    - if the next user message is exactly `workit` or `1`, treat it as an explicit Workit invocation; read and follow `../workit/SKILL.md` immediately as `/workit <resolved-project-or-session> <task_id>`
