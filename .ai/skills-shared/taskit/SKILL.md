@@ -245,23 +245,25 @@ Examples:
      replace the validated inventory link and re-read both files to verify agreement.
    - Do not add sections or extra files. Workit owns local branch setup and metadata.
 4. **Report** the full folder and `task.md` paths. For a rename, include the old folder path.
-5. **Continue to Workit:**
+5. **Continue to implementation:**
    - run this step only after all applicable Taskit work completes successfully
    - derive the numeric task ID from the final task folder prefix
    - preserve the normalized project and task ID; when an ordinal workspace was selected, preserve its session alias (for example, project `acme_store` with workspace `1st` becomes `acme_store1`)
    - with an active automatic-handoff authorization, treat the user's original exact bare `go-non-stop` or `2` choice as an explicit Workit invocation, then read and follow `../workit/SKILL.md` immediately as `/workit <resolved-project-or-session> <task_id> non-stop`; do not display an intermediate menu
-   - otherwise show:
+   - otherwise show the menu below. Include the Shaka option after converting a draft or task file, not after creating an empty task from a name.
 
      ```text
      What's next?
 
      - workit / 1 — start the task, planning if needed and pausing between steps
      - workit non-stop / 2 — start the task, planning if needed and continuing between steps
+     - shaka / 3 — implement the local task with Shaka
      ```
 
    - if the next user message is exactly `workit` or `1`, treat it as an explicit Workit invocation; read and follow `../workit/SKILL.md` immediately as `/workit <resolved-project-or-session> <task_id>`
    - if the next user message is exactly `workit non-stop` or `2`, treat it as `/workit <resolved-project-or-session> <task_id> non-stop` and follow Workit immediately
-   - do not invoke Workit for any other reply, after failed or incomplete Taskit work, or before the user chooses
+   - when the Shaka option was offered and the next reply is exactly `shaka` or `3`, load the trusted installed Shaka skill and follow its normal workflow in this chat. Pass the exact resulting `task.md` path as the work item and resolve the checkout through `task-resolution.md`, using the selected workspace if known.
+   - do not start implementation for any other reply, after failed or incomplete Taskit work, or before the user chooses
 
 For implementation tasks, use TDD in later planning where appropriate. Cover
 boundaries, regressions and acceptance criteria, not just happy paths.
