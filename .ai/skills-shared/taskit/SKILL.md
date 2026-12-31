@@ -70,6 +70,15 @@ code checkout.
 
 An automatic-handoff authorization lasts only while Taskit proceeds without user input. Before any prompt or failure stop, end the authorization. If Taskit later resumes from that prompt, finish with the normal continuation menu rather than resuming automatic mode.
 
+## Implementation handoff in T3 Code
+
+After a continuation below authorizes implementation, check `T3CODE_THREAD_ID`. If it is unset or empty, follow the existing in-chat handoff below. Otherwise, do not run the implementation skill in this chat:
+
+1. Resolve the intended checkout through `task-resolution.md`. T3's `create_threads` inherits the current thread's project and checkout. If that checkout does not match the resolved checkout, stop and tell the user where to start the task. Do not create or switch worktrees.
+2. Use the final `task.md`'s `Name:` as the thread title, or the resolved local task name if the file has no `Name:`. If the handoff has a verified Linear identifier, prefix the name with `[<issue ID>] `.
+3. Call T3's `create_threads` with one thread, that title, and an initial prompt starting with the chosen `/skill:workit` or `/skill:shaka` invocation. Keep Workit's existing project/session and numeric task arguments, including `non-stop` when authorized. For Shaka, use the same work item and context as below. Include the absolute final `task.md` and checkout paths in the prompt, along with the verified Linear issue and exact tracker branch name for a Linear handoff. Inherit the current Pi provider and model; do not grant extra approvals.
+4. Report the returned thread link (or ID if no link is returned) and stop. If the tool is unavailable or launch fails, report the blocker and stop. Do not fall back to implementing here.
+
 ## Optional Feature membership
 
 For Draft reference and Task markdown path modes, recognize Feature membership
@@ -203,8 +212,9 @@ Do not infer an issue from a branch or treat a numeric selector as a Linear issu
    ```
 
    Preserve project, issue identifier/URL, exact branch name and local task path.
-   Exact bare `shaka` or `1` selects the continuation. Only then load the installed
-   external Shaka skill and follow its existing invocation workflow, passing the
+   Exact bare `shaka` or `1` selects the continuation. Apply the T3 Code handoff
+   above when applicable; otherwise load the installed external Shaka skill and
+   follow its existing invocation workflow. In either case pass the
    existing issue URL/identifier as the work item plus exact `branchName` and local
    `task_path` as context. Resolve the checkout through task-resolution; ask for
    the workspace when it cannot be inferred. Shaka owns claim and branch setup,
@@ -249,7 +259,7 @@ Examples:
    - run this step only after all applicable Taskit work completes successfully
    - derive the numeric task ID from the final task folder prefix
    - preserve the normalized project and task ID; when an ordinal workspace was selected, preserve its session alias (for example, project `acme_store` with workspace `1st` becomes `acme_store1`)
-   - with an active automatic-handoff authorization, treat the user's original exact bare `go-non-stop` or `2` choice as an explicit Workit invocation, then read and follow `../workit/SKILL.md` immediately as `/workit <resolved-project-or-session> <task_id> non-stop`; do not display an intermediate menu
+   - with an active automatic-handoff authorization, treat the user's original exact bare `go-non-stop` or `2` choice as an explicit Workit invocation, then apply the T3 Code handoff above when applicable, or read and follow `../workit/SKILL.md` immediately, as `/workit <resolved-project-or-session> <task_id> non-stop`; do not display an intermediate menu
    - otherwise show the menu below. Include the Shaka option after converting a draft or task file, not after creating an empty task from a name.
 
      ```text
@@ -260,6 +270,7 @@ Examples:
      - shaka / 3 — implement the local task with Shaka
      ```
 
+   - for the exact choices below, use the T3 Code handoff above when applicable instead of invoking the skill in this chat
    - if the next user message is exactly `workit` or `1`, treat it as an explicit Workit invocation; read and follow `../workit/SKILL.md` immediately as `/workit <resolved-project-or-session> <task_id>`
    - if the next user message is exactly `workit non-stop` or `2`, treat it as `/workit <resolved-project-or-session> <task_id> non-stop` and follow Workit immediately
    - when the Shaka option was offered and the next reply is exactly `shaka` or `3`, load the trusted installed Shaka skill and follow its normal workflow in this chat. Pass the exact resulting `task.md` path as the work item and resolve the checkout through `task-resolution.md`, using the selected workspace if known.
