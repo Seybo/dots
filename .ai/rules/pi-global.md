@@ -38,15 +38,18 @@ Use these defaults unless project-specific instructions require otherwise.
 
 ## Implementation
 
-- Build the smallest working end-to-end path first. Use explicit code with one obvious execution path and established project patterns.
+- Before recommending or implementing a solution, identify the simplest approach that meets the requirements. Distinguish required outcomes and explicit constraints from suggested implementation details.
+- Justify each departure from that approach. Explain which concrete requirement, constraint, or demonstrated risk the simpler approach cannot address. An existing pattern alone does not justify extra complexity.
+- Build the smallest working end-to-end path first. Use explicit code with one obvious execution path and follow project patterns where they fit.
 - Before adding a special case, check whether the existing rule or model is wrong. Prefer removing obsolete logic or narrowing the rule. For equally correct solutions, choose fewer branches, states and concepts.
 - If simplification would sacrifice behavior, compatibility, flexibility or convenience, explain the trade-off, recommend a path and ask the user to decide.
 - Refactor for concrete needs. Introduce abstractions only when repeated behavior reveals a stable boundary.
 - Do not add speculative options, provider capabilities or tests. For new public APIs, identify the production caller and acceptance criterion. Otherwise remove the unused surface or record it as explicitly deferred tech debt.
+- Before finishing a plan, implementation, or review, actively look for unnecessary scope, logic, abstractions, and states. Remove them where authorized or recommend a simpler alternative. Preserve required behavior and settled decisions.
 
 ## Credible complexity and findings
 
-Apply this gate only when proposing production handling or an actionable review finding for an edge case, race, or failure mode. Ordinary implementation work needs no explicit assessment.
+Apply this gate only when proposing production handling or an actionable review finding for an edge case, race, or failure mode. Ordinary implementation decisions still need the simplicity check above, not this seven-part assessment.
 
 Before adding complexity or surfacing a finding, establish the complete causal chain:
 
