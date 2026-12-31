@@ -54,8 +54,10 @@ Do not start this workflow from a general project-management request. Wait for t
 
 3. **Resolve paths:**
    - read and follow `~/.ai/skills-shared/components/task-resolution.md`
-   - require the active machine's `DEV_ROOT` and `STOW_DIR`. Never write into Oma's pull-only `~/.dots`.
-   - verify `$STOW_DIR/.private` is its own Git root, with `projects.yml` and `tmuxinator/` present. Stop if setup is missing. Never create the registry or a project layout in the public checkout.
+   - require `DEV_ROOT`, `STOW_DIR`, and `MACHINE_NAME`. Verify `git -C "$STOW_DIR/.private" rev-parse --show-toplevel` before writing:
+     - `squirrel`: `STOW_DIR` is `~/.dots`; the Git root must be `~/.dots/.private`.
+     - `oma`: `STOW_DIR` is `~/.omadots`; the Git root must be `~/.omadots`. Never write to the pull-only `~/.dots`.
+   - stop on an unknown machine, a path mismatch, or a missing `.private/projects.yml` or `.private/tmuxinator/` under `STOW_DIR`.
    - read `$STOW_DIR/.private/projects.yml`. Only accept a group listed in its top-level `project_groups`. Do not add a group automatically.
    - use `$DEV_ROOT/projects/<group>/<name>` as the code root. Its task root is `_tasks/` and its first workspace is `1st/`.
 
