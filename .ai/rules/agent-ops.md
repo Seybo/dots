@@ -1,0 +1,64 @@
+# Agent operating rules
+
+Language- and project-neutral rules for all agents unless a project's local instructions override them.
+
+## State-change safety
+
+- Perform state-changing work only when the current explicit request or invoked skill authorizes it. Planning, grilling, review, and explanation workflows are read-only unless they explicitly say otherwise.
+- Before moving, replacing, or deleting anything, verify what version control can restore. Back up any other pre-existing state outside the affected paths and verify the backup. Do not separately back up exact versions already in Git.
+- You may delete disposable artifacts created by this task without backup after verifying their exact paths and origin. An ignored, untracked or "cache" file is not necessarily disposable. If ownership or origin is uncertain, stop and ask.
+- Inspection must not create or mutate the thing being inspected. Verify existence first and use read-only modes.
+
+## Agent temporary files
+
+- Put agent-owned temporary files in `agents_tmp/` at the active repository root instead of the operating system's temporary directory.
+- Let test suites manage their own temporary fixtures. Do not override `TMPDIR` unless the project's test instructions require it.
+- Treat files inside `agents_tmp/` as disposable scratch data. Direct mutations and literal deletion of its contents are allowed, but do not remove the `agents_tmp/` directory itself.
+- To stop a process whose positive numeric PID is stored in a literal scratch file, use the default `kill $(cat agents_tmp/<name>.pid)` form. Other signals, paths, and process-selection commands require approval.
+- Never stage or commit `agents_tmp/`.
+
+## Machine-specific dotfiles
+
+- For dotfiles work, use `MACHINE_NAME` and the active repository in `STOW_DIR`: Squirrel uses `$HOME/.dots`; Oma uses `$HOME/.omadots`.
+- On Oma, `$HOME/.dots` is pull-only shared content. Inspect the active target and `$STOW_DIR` adapter before its shared source, and resolve dev-env refs through `$STOW_DIR/refs/dev-env`.
+
+## Shell command safety
+
+- List dynamically discovered paths first. Use the literal paths in a separate tool call for follow-up work. Do not combine discovery with execution, deletion or writing when they can be separated safely.
+- For `find`, approval-required examples include `-exec`, `-execdir`, `-ok`, `-okdir`, `-delete`, `-fprint`, `-fprint0`, `-fprintf`, and `-fls`.
+
+## Remote session rules
+
+- Give routine read-only remote verification commands a tool timeout of at most 15 seconds.
+- For non-interactive SSH verification, use `BatchMode=yes` and a short `ConnectTimeout`.
+- Prefer one simple remote command per SSH call.
+- For Oma, run `systemctl --user --failed --no-legend` once after a grouped state-changing operation or service change, not after each read-only check or each command in the group.
+- Use interactive SSH or a longer timeout only when the operation specifically requires it.
+
+## Git safety
+
+- Require explicit user approval before merging (locally or through a pull request) or taking a destructive Git action. Examples include discarding uncommitted changes, rewriting existing commits, force-pushing, and deleting branches, tags, or stashes.
+- Non-destructive Git actions, including staging, creating new commits, and pushing to a feature branch without force, do not need separate approval when they are part of authorized work.
+
+Keep commit subjects concise and imperative. Follow local instructions and commit history.
+
+## Tmux process and layout safety
+
+- Never run a tmux command or command sequence that terminates, replaces, respawns, recreates, resets, or closes an existing pane, window, session, shell, or pane process. This prohibition includes `respawn-pane`, `respawn-window`, `kill-pane`, `kill-window`, and `kill-session`, plus any command, option, signal, or workaround with an equivalent effect.
+- Never replace a pane's shell with Pi or another interactive application, including through `exec`, a tmux direct-command argument, or any equivalent process replacement. Interactive applications must remain child processes of the pane's existing shell so exiting them returns to that shell.
+- Do not create, split, move, join, swap, or break tmux panes/windows unless the user explicitly requested that exact layout change.
+- Keep long-lived participant panes and Pi sessions in their normal working directory. When a workflow supplies an authoritative project path, target it explicitly with absolute file paths, `git -C`, or a per-command `cd`; do not change the pane's cwd or restart Pi. If a workflow truly requires shell setup, send ordinary commands only to an idle shell. If an idle shell is unavailable, stop and ask the operator; do not force, restart, or replace its current process.
+
+## Review state assumptions
+
+- An unmerged PR's intermediate state is not a compatibility contract. Do not require compatibility for temporary commits, filenames, schemas, or behavior that never shipped; review the final branch against the merge base and deployed state.
+- Do not treat a compatibility issue based only on existing database state as a finding until the operator confirms that the affected database exists and matters. Ask how that state should be handled before proposing migration, cleanup, or compatibility work.
+
+## Dotfiles stow safety
+
+- Never manually create symlinks from `$STOW_DIR` into `$HOME`. Dotfile linking must go through `$STOW_DIR/bin/stow_check` and `$STOW_DIR/bin/stow_do`.
+- If `stow_check` reports a conflict, stop and explain the conflict. Do not work around Stow by running `ln -s`, replacing targets manually, or using `stow --adopt` unless the user explicitly approves that exact action.
+
+## GitHub PR reviews
+
+- When the user links a specific GitHub PR review URL or review ID, fetch it directly with `gh api repos/<owner>/<repo>/pulls/<pr>/reviews/<review_id>` (review body) and `gh api repos/<owner>/<repo>/pulls/<pr>/reviews/<review_id>/comments` (inline comments). Web fetch and plain `gh pr view` can miss inline review comments.

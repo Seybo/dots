@@ -1,0 +1,94 @@
+### console general ###
+alias ..='cd ..'
+alias brew_update_all='brew update && brew upgrade && brew upgrade --cask && brew cleanup'
+alias re_source='source ~/.zshrc'
+xnv() {
+  open -a XnViewMP --args "${1:-$PWD}"
+}
+pwdc() {
+  local current_path
+  current_path="$(builtin pwd "$@")" || return
+  print -r -- "$current_path"
+  print -rn -- "$current_path" | pbcopy
+}
+theme() {
+  ruby ~/.dots/themes/theme_switcher.rb "$@"
+  if command -v tmux >/dev/null 2>&1 && tmux info >/dev/null 2>&1; then
+    tmux source-file "$STOW_DIR/.tmux.conf"
+  fi
+  if [ -n "${GHOSTTY_RESOURCES_DIR:-}" ]; then
+    osascript -e 'tell application "/Applications/Ghostty.app" to perform action "reload_config" on focused terminal of selected tab of front window' >/dev/null
+  fi
+}
+
+### Pi ###
+_agent_attention_notify_for_current_tmux_pane() {
+  local watcher="$STOW_DIR/no_stow/bin/tmux/agent-attention-notify"
+  local watcher_pattern
+  local wait_count=0
+
+  if [ -n "${TMUX:-}" ] && [ -n "${TMUX_PANE:-}" ] && [ -x "$watcher" ]; then
+    watcher_pattern="agent-attention-notify --pane $TMUX_PANE"
+    pkill -f "$watcher_pattern" >/dev/null 2>&1 || true
+
+    while pgrep -f "$watcher_pattern" >/dev/null 2>&1 && [ "$wait_count" -lt 40 ]; do
+      sleep 0.05
+      wait_count=$((wait_count + 1))
+    done
+
+    if ! pgrep -f "$watcher_pattern" >/dev/null 2>&1; then
+      "$watcher" --pane "$TMUX_PANE" >/dev/null 2>&1 &!
+    fi
+  fi
+}
+
+_run_pi() {
+  local watcher="$STOW_DIR/no_stow/bin/tmux/agent-attention-notify"
+  local exit_status
+
+  _agent_attention_notify_for_current_tmux_pane
+  if [ -n "${TMUX:-}" ] && [ -n "${TMUX_PANE:-}" ] && [ -x "$watcher" ]; then
+    "$watcher" --agent-start "$TMUX_PANE" >/dev/null 2>&1 || true
+  fi
+
+  # Run the agent in a child shell so interrupt/term signals return here for cleanup.
+  (
+    trap 'exit 130' INT
+    trap 'exit 143' TERM
+    trap 'exit 129' HUP
+    [[ -n $PI_NODE_BIN ]] && export PATH="$PI_NODE_BIN:$PATH"
+    command pi "$@"
+  )
+  exit_status=$?
+
+  if [ -n "${TMUX:-}" ] && [ -n "${TMUX_PANE:-}" ] && [ -x "$watcher" ]; then
+    "$watcher" --agent-stop "$TMUX_PANE" >/dev/null 2>&1 || true
+  fi
+
+  return "$exit_status"
+}
+
+_pi_require_shared_agents() {
+  local profile_dir="$1"
+  local agents_path="$profile_dir/AGENTS.md"
+  local shared_path="$HOME/.ai/rules/pi-global.md"
+
+  if [ ! -L "$agents_path" ] || [ "$(realpath "$agents_path" 2>/dev/null)" != "$(realpath "$shared_path" 2>/dev/null)" ]; then
+    print -u2 -- "Refusing to start Pi: $agents_path is not linked to $shared_path."
+    return 1
+  fi
+}
+
+pi() {
+  print -u2 -- "Direct pi is disabled. Current PI_CODING_AGENT_DIR=${PI_CODING_AGENT_DIR:-unset}. Use pi-w for $HOME/.pi/work or pi-p for $HOME/.pi/personal."
+  return 1
+}
+
+pi-p() {
+  _pi_require_shared_agents "$HOME/.pi/personal" || return
+  PI_CODING_AGENT_DIR="$HOME/.pi/personal" _run_pi "$@"
+}
+pi-w() {
+  _pi_require_shared_agents "$HOME/.pi/work" || return
+  PI_CODING_AGENT_DIR="$HOME/.pi/work" _run_pi "$@"
+}

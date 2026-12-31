@@ -1,0 +1,70 @@
+---
+name: run-in-pry
+description: >-
+  Run Ruby code inside a project's Pry console quickly and directly. Use when the user asks
+  to run something "in pry", "from pry", "inside pry", or via a Rails/Ruby console, especially
+  when they want a quick one-off command using the current repo's Pry setup.
+---
+
+# Run in Pry
+
+Use this skill when the user asks to run Ruby code in Pry or a project console.
+
+## Core rule
+
+Do **not** turn this into a discovery/existence-check task. If the user says Pry exists or asks to
+run in Pry, start Pry directly from the repo and feed the requested commands to it.
+
+Avoid these unless a concrete error requires them:
+
+- checking whether `pry` exists;
+- checking whether files/folders exist;
+- trying `bundle exec pry` first;
+- replacing Pry with `ruby -e`;
+- adding defensive wrappers around the user's request.
+
+## Default command shape
+
+From the current repo root, run plain Pry with a heredoc:
+
+```bash
+pry <<'RUBY'
+# user/project commands here
+exit
+RUBY
+```
+
+If the command needs project boot, use the repo's known boot command when obvious from context.
+If the project has multiple checkouts, use the current one. If you're outside them and the target is unclear, ask which checkout to use.
+
+## Environment variables
+
+If the user asks for code that clearly needs existing `.env` values and the repo has a known env
+source from project docs/context, source it directly in the shell command. Do not pre-check it.
+
+For example, if the Acme Store project uses `.env` and `config/boot.rb`:
+
+```bash
+set -a && source .env && set +a && pry <<'RUBY'
+require './config/boot'
+puts Product.count
+exit
+RUBY
+```
+
+If Pry raises `KeyError`/missing env, then report that specific error and ask whether to source a
+specific env file or export the variable.
+
+## Error handling
+
+- If plain `pry` launches, continue using plain `pry`.
+- If `require './config/environment'` fails in a non-Rails repo, switch to the repo's boot file when
+  known.
+- If the command fails, report the actual error and the exact command shape that was run.
+- Do not apologize with guesses like "Pry is missing" unless the error actually says that.
+
+## Output hygiene
+
+- For API calls involving prospects/leads/customers, print only sanitized summary fields unless the
+  user explicitly asks for raw output.
+- Never print API keys, bearer tokens, raw provider payloads that may include PII, or full lead lists.

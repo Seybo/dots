@@ -1,0 +1,103 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+require 'yaml'
+
+DEV_ROOT = File.expand_path(ENV.fetch('DEV_ROOT'))
+STOW_DIR = File.expand_path(ENV.fetch('STOW_DIR'))
+REGISTRY_PATH = File.join(STOW_DIR, '.private/projects.yml')
+TMUXINATOR_CONFIG_DIR = File.join(STOW_DIR, '.private/tmuxinator')
+
+class WorkspaceError < StandardError; end
+
+def ordinal(number)
+  number = Integer(number, 10)
+  raise WorkspaceError, 'workspace number must be positive' unless number.positive?
+
+  suffix = if (11..13).cover?(number % 100)
+             'th'
+           else
+             { 1 => 'st', 2 => 'nd', 3 => 'rd' }.fetch(number % 10, 'th')
+           end
+  "#{number}#{suffix}"
+end
+
+def project_workspace(target, projects)
+  return [target, '1st'] if projects.key?(target) && !projects.fetch(target)['is_infrastructure']
+
+  projects.keys.sort_by { |project| -project.length }.each do |project|
+    next if projects.fetch(project)['is_infrastructure']
+
+    match = target.match(/\A#{Regexp.escape(project)}(\d+)\z/)
+    return [project, ordinal(match[1])] if match && Integer(match[1], 10).positive?
+  end
+  nil
+end
+
+def load_projects
+  return {} unless File.exist?(REGISTRY_PATH)
+
+  data = YAML.safe_load(File.read(REGISTRY_PATH), permitted_classes: [], aliases: false)
+  data.fetch('projects').transform_keys(&:to_s)
+rescue Errno::ENOENT, Psych::Exception => e
+  raise WorkspaceError, "invalid project registry #{REGISTRY_PATH}: #{e.message}"
+end
+
+def start_layout(session, layout_name, code_dir, task_root)
+  settings = [
+    "workspace_root=#{code_dir}",
+    "task_root=#{task_root}"
+  ]
+  command = ['tmuxinator', 'start', '--skip-attach', '--name', session, layout_name, *settings]
+  environment = { 'TMUXINATOR_CONFIG' => TMUXINATOR_CONFIG_DIR }
+  return if system(environment, *command)
+
+  raise WorkspaceError, "tmuxinator command failed for #{layout_name.inspect}"
+end
+
+def main
+  arguments = ARGV.dup
+  check_only = arguments.first == '--check'
+  arguments.shift if check_only
+  project_or_target = arguments.shift
+  workspace_number = arguments.shift
+  if project_or_target.nil? || arguments.any?
+    raise WorkspaceError, 'usage: start-workspace [--check] <project> [workspace-number]'
+  end
+  if workspace_number && !workspace_number.match?(/\A\d+\z/)
+    raise WorkspaceError, 'workspace number must be a positive integer'
+  end
+
+  target = workspace_number ? "#{project_or_target}#{workspace_number}" : project_or_target
+
+  projects = load_projects
+  project_workspace_pair = project_workspace(target, projects)
+  exit 1 unless project_workspace_pair
+
+  project, workspace = project_workspace_pair
+  config = projects.fetch(project)
+  layout_name = config.fetch('tmux_layout')
+  layout_path = File.join(TMUXINATOR_CONFIG_DIR, "#{layout_name}.yml")
+  raise WorkspaceError, "tmuxinator layout does not exist: #{layout_path}" unless File.file?(layout_path)
+
+  code_root = File.expand_path(config.fetch('code_root'), DEV_ROOT)
+  code_dir = File.join(code_root, workspace)
+  task_root = File.join(code_root, '_tasks')
+  raise WorkspaceError, "workspace does not exist: #{code_dir}" unless File.directory?(code_dir)
+  raise WorkspaceError, "task project does not exist: #{task_root}" unless File.directory?(task_root)
+
+  exit 0 if check_only
+
+  if system('tmux', 'has-session', '-t', target, out: File::NULL, err: File::NULL)
+    raise WorkspaceError, "tmux session already exists: #{target}"
+  end
+
+  start_layout(target, layout_name, code_dir, task_root)
+end
+
+begin
+  main
+rescue WorkspaceError => e
+  warn e.message
+  exit 1
+end

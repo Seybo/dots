@@ -1,0 +1,18 @@
+[user]
+    useConfigOnly = true
+
+[include]
+    path = ~/.dots/.private/gitconfig
+
+[core]
+    pager = git-split-diffs --color | less -RFX
+    excludesFile = ~/.gitignore_global
+
+[interactive]
+    diffFilter = delta --color-only
+
+[delta]
+    navigate = true  # use n and N to move between diff sections
+
+[merge]
+    conflictStyle = zdiff3

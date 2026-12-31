@@ -1,0 +1,10 @@
+/.private/
+.env
+.zsh_aliases_private
+/_tasks/
+/refs/dev-env/
+/agents_tmp/
+/.pi/agent/auth*.json
+/.pi/agent/settings.json
+/.claude/settings.json
+/themes/active/

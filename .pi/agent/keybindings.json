@@ -1,0 +1,32 @@
+{
+  "tui.input.newLine": [
+    "ctrl+j"
+  ],
+  "tui.input.submit": [
+    "enter"
+  ],
+  "tui.editor.cursorUp": [
+    "up"
+  ],
+  "tui.editor.cursorDown": [
+    "down"
+  ],
+  "tui.editor.cursorLeft": [
+    "left"
+  ],
+  "tui.editor.cursorRight": [
+    "right"
+  ],
+  "tui.editor.cursorWordLeft": [
+    "alt+j"
+  ],
+  "tui.editor.cursorWordRight": [
+    "alt+k"
+  ],
+  "tui.editor.cursorLineStart": [
+    "alt+h"
+  ],
+  "tui.editor.cursorLineEnd": [
+    "alt+l"
+  ]
+}

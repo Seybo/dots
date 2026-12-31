@@ -1,0 +1,46 @@
+--- a/dist/extension-core.js
++++ b/dist/extension-core.js
+@@ -632,6 +632,16 @@
+ }
+ function clip(text) {
+     return text.length <= CONFIRM_TEXT_LIMIT ? text : `${text.slice(0, CONFIRM_TEXT_LIMIT)}…`;
++}
++async function confirmWithAttention(ui, id, title, message, options) {
++    const widgetId = `warden-confirm:${id}`;
++    ui.setWidget(widgetId, ["[MM_NTF] Decision required"]);
++    try {
++        return await ui.confirm(title, message, options);
++    }
++    finally {
++        ui.setWidget(widgetId, undefined);
++    }
+ }
+ export function confirmMessage(verdict) {
+     const { summary } = verdict;
+@@ -3386,7 +3396,7 @@
+                 reportHerdrBlocked(ctx, true, `warden: allow this ${event.toolName} call?`);
+                 let allowed;
+                 try {
+-                    allowed = await dialogUi.confirm(`warden: allow this ${event.toolName} call?`, confirmMessage(verdict), ctx.signal ? { signal: ctx.signal } : {});
++                    allowed = await confirmWithAttention(dialogUi, event.toolCallId, `warden: allow this ${event.toolName} call?`, confirmMessage(verdict), ctx.signal ? { signal: ctx.signal } : {});
+                 }
+                 finally {
+                     reportHerdrBlocked(ctx, false);
+@@ -3423,7 +3433,7 @@
+                 reportHerdrBlocked(ctx, true, `warden: allow this ${event.toolName} call?`);
+                 let allowed;
+                 try {
+-                    allowed = await confirmUi.confirm(`warden: allow this ${event.toolName} call?`, confirmMessage(verdict), ctx.signal ? { signal: ctx.signal } : {});
++                    allowed = await confirmWithAttention(confirmUi, event.toolCallId, `warden: allow this ${event.toolName} call?`, confirmMessage(verdict), ctx.signal ? { signal: ctx.signal } : {});
+                 }
+                 finally {
+                     reportHerdrBlocked(ctx, false);
+@@ -5495,7 +5505,7 @@
+                     if (verdict.level === "confirm") {
+                         const mode = activeMode(config, ctx.hasUI);
+                         if (mode === "confirm" && ctx.hasUI) {
+-                            const allowed = await ctx.ui.confirm("warden: allow this bash call? (demo)", `${confirmMessage(verdict)}\n\nThis is /warden test: nothing runs either way.`);
++                            const allowed = await confirmWithAttention(ctx.ui, "demo", "warden: allow this bash call? (demo)", `${confirmMessage(verdict)}\n\nThis is /warden test: nothing runs either way.`);
+                             report(allowed ? "Demo: you chose Yes, so a real call would have run." : "Demo: you chose No, so a real call would have been blocked and the agent told why.");
+                         }
+                         else {
