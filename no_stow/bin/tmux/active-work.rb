@@ -39,7 +39,7 @@ module ActiveWork
 
   def self.location(thread_id, pane_id)
     unless thread_id.empty?
-      raise ArgumentError, 'Invalid T3CODE_THREAD_ID' unless thread_id.match?(/\A[\w-]+\z/)
+      raise ArgumentError, 'Invalid T3CODE_THREAD_ID' unless thread_id.match?(/\A(?:mcp:)?[\w-]+\z/)
 
       return ["t3:#{thread_id}", { 'thread_id' => thread_id }]
     end

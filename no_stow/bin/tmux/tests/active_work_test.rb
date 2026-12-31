@@ -71,6 +71,14 @@ class ActiveWorkTest < Minitest::Test
     assert_equal({ '%37' => pane, "t3:#{THREAD_ID}" => updated }, entries)
   end
 
+  def test_records_the_full_cli_thread_id
+    thread_id = 'mcp:12345678-1234-4567-8910-123456789abc'
+    assert_success('register', @other_checkout, 'pi', 'QA-2', env: { 'T3CODE_THREAD_ID' => thread_id })
+    entry = entries.fetch("t3:#{thread_id}")
+    assert_equal thread_id, entry.fetch('thread_id')
+    assert_equal '2nd', entry.fetch('checkout')
+  end
+
   def test_skips_unknown_locations_and_unregistered_checkouts
     assert_success('register', @checkout, 'pi', env: { 'TMUX_PANE' => nil })
     assert_success('register', @root, 'pi')
