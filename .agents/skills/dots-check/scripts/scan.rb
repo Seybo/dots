@@ -154,7 +154,7 @@ def capture(cmd)
 end
 
 def parse_changed_lines(diff_cmd)
-  out, ok = capture(diff_cmd)
+  out, ok = capture("#{diff_cmd} --default-prefix")
   raise "#{diff_cmd} failed" unless ok
 
   changes = Hash.new { |h, k| h[k] = Set.new }

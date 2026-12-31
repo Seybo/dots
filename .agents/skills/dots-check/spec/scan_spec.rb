@@ -102,6 +102,23 @@ class ScanSpec < Minitest::Test
     end
   end
 
+  def test_mnemonic_prefixes_do_not_hide_staged_or_unstaged_findings
+    with_repo do |dir|
+      system("git", "config", "diff.mnemonicPrefix", "true", exception: true)
+      token = ["ghp_", "1234567890abcdef", "12345678"].join
+      File.write("notes.txt", "#{token}\n")
+      system("git", "add", "notes.txt", exception: true)
+      File.write("notes.txt", "safe\nnew: #{token}\n")
+
+      staged, _, staged_status = run_scan(dir)
+      unstaged, _, unstaged_status = run_scan(dir, "--unstaged")
+      assert_equal 1, staged_status.exitstatus, staged
+      assert_includes staged, "[github_token] notes.txt:1"
+      assert_equal 1, unstaged_status.exitstatus, unstaged
+      assert_includes unstaged, "[github_token] notes.txt:2"
+    end
+  end
+
   def test_staged_changes_take_precedence_over_unstaged_changes
     with_repo do |dir|
       staged_path = File.join(dir, "staged.txt")
@@ -381,6 +398,7 @@ class ScanSpec < Minitest::Test
 
   def test_last_commits_scans_each_requested_commit
     with_repo do |dir|
+      system("git", "config", "diff.dstPrefix", "after/", exception: true)
       File.write(File.join(dir, "safe.txt"), "safe\n")
       system({"HOME" => dir}, "git", "add", "safe.txt", chdir: dir)
       system({"HOME" => dir}, "git", "commit", "-m", "init", chdir: dir)
