@@ -71,6 +71,15 @@ directory (see the shared registry's mapping). Registered session
 aliases such as `acme_store1`, `acme_store7`, and `acme_api28` normalize to their task project
 and select the matching ordinal workspace. Never infer a task ID from a branch.
 
+## Independent reviewers
+
+Use the launcher for the current host for both required reviews:
+
+- **T3 Code:** Use T3's `delegate_task` (discover it through the host if deferred) to start one fresh, read-only reviewer per review. Pass the review prompt from the relevant step below, with the absolute code checkout and input paths. Limit plan validation to file reads. Allow final review to inspect Git state read-only, in the same checkout, without modifying files or the index.
+- **Standalone Pi:** Run the corresponding isolated `pi -p` command below from the code checkout, using the current model and reasoning level.
+
+Wait for the independent review result. If the host's required launcher or read-only access is unavailable, or the review fails, report the blocker and stop. Do not switch launchers, skip the review, or review your own work in its place, even in `non-stop`.
+
 ## Instructions
 
 1. **Parse command arguments:**
@@ -180,11 +189,11 @@ and select the matching ordinal workspace. Never infer a task ID from a branch.
    - fix real bugs discovered in existing logic when they block correctness or violate documented behavior
    - actively notice and capture useful improvements, validations, edge-case handling, and behavior changes; if they are not already in the task/current implementation, keep them out of the implementation and propose them to the user as a separate follow-up conversation before doing that work
    - keep the plan aligned with the task's acceptance criteria and non-goals
-   - after creating `steps.md`, or after making substantive updates to an existing `steps.md`, start one fresh isolated Pi process from the code working directory with no session, context files, skills, extensions, or prompt templates and only the read tool:
+   - after creating `steps.md` or substantively updating it, launch a plan validator using [Independent reviewers](#independent-reviewers). In T3, pass the prompt below, not the shell command. In standalone Pi, run the full command:
      ```bash
      pi -p --no-session --no-context-files --no-skills --no-extensions --no-prompt-templates --tools read --model "$PI_PROVIDER/$PI_MODEL" --thinking "$PI_REASONING_LEVEL" "Read <task_folder>/task.md, <task_folder>/steps.md, and $HOME/.ai/rules/development-principles.md. Also read ./development_principles.md if present. Validate the plan against the Task and all global and project principles. Report only substantive objections, suggestions, and questions that could change implementation correctness, scope, simplicity, or maintainability. Do not edit files, run commands, report style or nits, or add speculative complexity. Return exactly 'All clear' when there are no findings."
      ```
-   - capture the complete validator output; if the process fails, stop and report the failure instead of continuing with an unvalidated plan
+   - capture the complete validator output before assessing it
    - assess every validator finding in the main Workit agent against the Task, relevant code patterns, and the development principles:
      - apply accepted, unambiguous, in-scope findings directly to `steps.md`
      - reject invalid, speculative, conflicting, or out-of-scope findings with a short reason
@@ -228,7 +237,7 @@ and select the matching ordinal workspace. Never infer a task ID from a branch.
    - re-read `task.md` and `steps.md` if present, and verify nothing was missed. Recheck ownership and resolve any new unfamiliar changes before final checks and review
    - before review, run the full project test suite and full lint suite when provided, along with applicable application, integrity, diff, and placeholder checks. Reuse results from focused checks if they already cover a full suite and their inputs have not changed
    - run the independent principles review once for the completed task, not after each step. Review the whole unstaged diff, including untracked files, and all staged changes that belong to the task, including checkpoints from earlier steps and adopted changes. Leave the index unchanged for review
-   - start one fresh isolated Pi process from the code working directory with no session, context files, skills, extensions, or prompt templates, using the current Pi model and reasoning level. Substitute the task path and identify its staged changes in the prompt so the reviewer can inspect them with `git diff --cached` without reviewing unrelated staged changes
+   - launch the final reviewer using [Independent reviewers](#independent-reviewers). Substitute the task path and identify its staged changes in the prompt so the reviewer can inspect them with `git diff --cached` without reviewing unrelated staged changes. In T3, pass the prompt below, not the shell command. In standalone Pi, run the full command:
      ```bash
      pi -p --no-session --no-context-files --no-skills --no-extensions --no-prompt-templates --tools read,grep,find,ls,bash --model "$PI_PROVIDER/$PI_MODEL" --thinking "$PI_REASONING_LEVEL" "Read <task_folder>/task.md and $HOME/.ai/rules/development-principles.md. Also read ./development_principles.md if present. Review all unstaged changes and untracked files, plus these staged changes that belong to the task: <describe changes or say none>. Check correctness and consistency with the task and all global and project principles. Do not edit files or change Git state."
      ```
