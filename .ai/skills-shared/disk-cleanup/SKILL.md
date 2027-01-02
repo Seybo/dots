@@ -2,7 +2,8 @@
 name: disk-cleanup
 description: >-
   Investigate macOS disk usage, recurring space loss, caches, APFS snapshots,
-  and development artifacts, then clean only approved targets. Command-only
+  and development artifacts. Automatically clear local Time Machine snapshots;
+  remove other data only after approval. Command-only
   skill. In Pi, invoke via /skill:disk-cleanup; /disk-cleanup is also accepted
   where that alias is exposed.
 allowed-tools:
@@ -12,8 +13,10 @@ disable-model-invocation: true
 
 # Disk Cleanup
 
-This is a command-only skill. Inspection is read-only; cleanup requires the
-user's choice after the report. Snapshot deletion needs separate approval.
+This is a command-only skill. Invoking it authorizes deletion of all local
+Time Machine snapshots within scope, without a separate confirmation. This
+removes those local recovery points. Other cleanup requires the user's choice
+after the read-only inspection report.
 
 ## Invocation
 
@@ -27,18 +30,20 @@ Where the alias is available, use `/disk-cleanup` or `/disk-cleanup --all`.
 The only supported option is `--all`. With no arguments, inspect Sys only.
 With `--all`, also include the `dev`, `other`, and `vault` volumes; do not expand
 this to unrelated external disks or cloud-backed content. For other arguments,
-show these two forms and stop. The option selects inspection scope only, not
-permission to delete. Do not pass it to the fixed-list cache cleanup script.
+show these two forms and stop. The option selects scope; it does not authorize
+other file deletion beyond the automatic local Time Machine snapshot cleanup.
+Do not pass it to the fixed-list cache cleanup script.
 
 ## Workflow
 
 Default to the **Sys container only**, including its Data volume and local
-home-directory/application cleanup areas. Inspect disk usage first, present one
-cleanup report, then let the user choose what to remove. Do not inspect or clean
-`dev`, `other`, or `vault` unless this invocation includes `--all`. Other
-containers remain outside scope. A previous broader scan does not change the
-default for a new invocation. Do not delete anything or run the cleanup script before presenting
-the report and receiving the user's cleanup choice.
+home-directory/application cleanup areas. Inspect disk usage first and present
+the report. Always clear all local Time Machine snapshots within scope, without
+another approval pause, then let the user choose any other cleanup. Do not
+inspect or clean `dev`, `other`, or `vault` unless this invocation includes
+`--all`. Other containers remain outside scope. A previous broader scan does
+not change the default for a new invocation. Do not remove other files or run
+the cache cleanup script before receiving the user's cleanup choice.
 
 The agent performs inspection and approved follow-ups. The bundled script is
 only the standard fixed-list cleanup executor, not the full skill workflow.
@@ -122,8 +127,9 @@ for state version control cannot restore.
 ### Account for the space before proposing cleanup
 
 When free space has fallen again, investigate the increase before repeating a
-cache purge. A successful cache cleanup does not prove the recurring cause was
-fixed.
+cache purge. Start with volume accounting, swap, and snapshots before recursive
+scans or administrator checks. A successful cache cleanup does not prove the
+recurring cause was fixed.
 
 1. Resolve the current Data volume and its container with
    `diskutil info /System/Volumes/Data` and `diskutil apfs list`. Record a
@@ -135,26 +141,27 @@ fixed.
    growth and from the VM volume's allocation. A restart can reclaim swap, but
    does not delete caches, histories, databases, or snapshot-retained blocks.
    Never delete swap files, sleep images, or system VM directories manually.
-3. Measure non-overlapping local roots read-only. Include home, applications,
+3. Inspect Data-volume snapshots using `diskutil apfs listSnapshots` on the
+   resolved identifier, and inspect `tmutil status`. Record exact names and
+   purgeable status. A snapshot may retain deleted blocks, but its presence
+   does not prove the unexplained bytes belong to it. Do not infer snapshot
+   savings by subtracting an incomplete `du` scan from volume usage. If private
+   or exclusive size is unavailable, report savings as unknown. List local
+   Time Machine snapshots as automatic cleanup, not an approval choice. Never
+   treat macOS update snapshots or arbitrary APFS snapshots as cleanup targets.
+   Keep snapshot cleanup separate from the fixed-list cache script.
+4. Measure non-overlapping local roots read-only. Include home, applications,
    Homebrew, `/Library`, `/private/var`, and the writable system data under
    `/System/Volumes/Data/System`. Do not count firmlink aliases twice.
    `du` totals can count shared APFS clone extents more than once; do not present
    their sum as physically reclaimable space. Keep cloud-backed content out of
    the scan and name that accounting limitation.
-4. Record inaccessible roots and command errors. If a material gap remains,
+5. Record inaccessible roots and command errors. If a material gap remains,
    request a narrow administrator-level read-only size check of the blocked
    roots, such as `.fseventsd`, `.Spotlight-V100`, `.DocumentRevisions-V100`, and
    protected parts of `/private/var`. Do not change permissions, disable SIP,
    or assume the gap is disposable data. Do not retry a password-required sudo
    command repeatedly or request the user's password in chat.
-5. Inspect Data-volume snapshots using `diskutil apfs listSnapshots` on the
-   resolved identifier, and inspect `tmutil status`. Record exact names and
-   purgeable status. A snapshot may retain deleted blocks, but its presence
-   does not prove the unexplained bytes belong to it. Do not infer snapshot
-   savings by subtracting an incomplete `du` scan from volume usage. If private
-   or exclusive size is unavailable, report savings as unknown. Snapshot
-   deletion is a separate user choice naming the exact snapshot and explaining
-   loss of that local recovery point; never add it to the fixed cleanup script.
 6. Check deleted-but-open files with `lsof -nP +L1` when accounting still does
    not add up. Summarize rather than dumping the full process listing. Count
    shared file entries once by device and inode; many processes can map the
@@ -167,6 +174,37 @@ fixed.
    is proven, what remains unexplained, and the exact access or user decision
    needed to finish. Do not promise a lasting free-space target from a cache
    estimate or a restart alone.
+
+### Time Machine retention is not a cache leak
+
+[Apple documents the retention policy](https://support.apple.com/en-us/102154):
+ordinary local snapshots are kept for about 24 hours, but an additional snapshot
+of the last successful backup is kept until space is needed. A restart is not a
+purge trigger. Deleting a file can therefore remove its directory entry without
+releasing the blocks retained by a snapshot.
+
+macOS counts snapshot space as available storage. Distinguish this reclaimable
+space from the raw unallocated container bytes reported by `diskutil`. A fall
+below 50 GB of unallocated space alone does not prove a storage failure, and
+macOS does not promise to maintain that particular threshold. Do not equate
+snapshot size with reclaimable bytes when shared extents have not been measured.
+
+If recurrence needs explaining, inspect the backup schedule read-only without
+printing the full preference file or destination details. Automatic backups can
+recreate local snapshots. Apple's documented Manual backup-frequency option
+stops automatic backups too; it is not an independent local-snapshot switch.
+Keep the backup schedule unchanged. Clear local Time Machine snapshots during
+this explicitly invoked skill, not through a background job or recurring purge.
+Avoid unrelated assurances about backup media when explaining a Sys-only space
+problem.
+
+On Squirrel, 2027-01-01, automatic backups were enabled with a 604800-second
+(weekly) interval. Removing the purgeable local snapshot
+`com.apple.TimeMachine.2026-12-31-134900.local` reclaimed 18.80 GB: raw free space
+rose from 36.73 GB to 55.52 GB, Data usage fell to 119.09 GB, and no Data snapshots
+remained. Swap was zero; the weekly backup settings were left unchanged. This
+confirms another snapshot-retention incident, not a new explanation based on
+swap or cache-directory totals.
 
 ### Verified recurrence: Squirrel, 2026-12-15
 
@@ -191,9 +229,9 @@ an invocation timeout with a failed underlying operation.
 
 This incident explains why deleting files or restarting can leave substantial
 space occupied. Local snapshots preserve old file blocks across restarts; their
-actual release must be verified. Do not disable Time Machine or automatically
-delete recovery points to prevent recurrence. Include snapshot accounting and
-an explicit, separately approved cleanup choice when snapshots retain space.
+actual release must be verified. Do not disable Time Machine to prevent
+recurrence. Snapshot removal previously required separate approval; the current
+policy authorizes all in-scope local Time Machine snapshots on each invocation.
 
 ### Other cleanup areas
 
@@ -253,18 +291,46 @@ cleanup, install tools, update packages, or create caches merely to inspect them
    them unless the user explicitly approves removal of the specific data.
 
 Present one report before any deletion. Identify each candidate's path, size,
-volume, consequences, and whether it belongs to the standard cleanup list or
-requires separate approval. Summarize rebuildable caches separately from
+volume, consequences, and whether it is automatic local Time Machine snapshot
+cleanup, standard cache cleanup, or an additional approval choice. Summarize
+rebuildable caches separately from
 diagnostics, app/runtime versions, backups, and user/database data. Show shared
 container free space once and clearly identify inspection limitations.
 
 ## Phase 2: Approved cleanup and verification
 
-After the report, offer the existing standard cleanup and the specific additional
-candidates. Inspection alone does not authorize cleanup. Wait for the user's
-choice; require approval of exact paths or versions for additional removals.
-Check affected tools/processes and require them to be stopped when necessary.
-Do not stop processes automatically.
+### Automatic local Time Machine snapshot cleanup
+
+After the read-only report, clear all local Time Machine snapshots on each
+in-scope volume. Do not request another confirmation or present keeping these
+snapshots as a cleanup choice. Invoking this skill is the authorization.
+
+1. Resolve the in-scope mount points and list their snapshots. Only target local
+   Time Machine snapshots named `com.apple.TimeMachine.*`; preserve macOS update
+   snapshots and all other APFS snapshots. Do not create replacement backups.
+2. Check `tmutil status`. If a backup is running, wait until it finishes; do not
+   stop it or change its schedule.
+3. Use the volume-specific form, once for each in-scope volume containing local
+   Time Machine snapshots. For the default Sys Data volume:
+
+   ```bash
+   tmutil deletelocalsnapshots /System/Volumes/Data
+   ```
+
+   With `--all`, also use the resolved mount points of `dev`, `other`, and
+   `vault` when they contain local Time Machine snapshots. Do not use the date
+   form, which can affect matching snapshots on other mounted volumes.
+4. Verify the local Time Machine snapshots are gone and measure the actual
+   container free-space change. After a timeout, check state before retrying.
+   If OS authentication is required, report that blocker rather than bypassing
+   it. Report failures or remaining snapshots; do not claim they were cleared.
+
+### Other approved cleanup
+
+Offer the existing standard cache cleanup and the specific additional
+candidates. Wait for the user's choice; require approval of exact paths or
+versions for additional removals. Check affected tools/processes and require
+them to be stopped when necessary. Do not stop processes automatically.
 
 Only if the user chooses standard cleanup and all existing executor targets
 resolve within the approved scope, run:
